@@ -620,6 +620,22 @@ pnpm migrate:reset                # apenas em ambiente de teste
 - Em produção, sempre rodar em janela de manutenção quando alterar coluna existente.
 - Migrations de seed (dados de teste) ficam em `seeds/`, **não** em `migrations/`.
 
+### Verificação de permissões no ambiente hospedado
+
+A migration `20260904140000_restringir_execucao_anonima_funcoes.sql` remove concessões
+anônimas indevidas de funções `SECURITY DEFINER`. O ambiente hospedado pode ter grants
+diretos para `anon`: revogar somente `PUBLIC` não é suficiente. Os acessos autenticados
+efetivos anteriores e os comandos internos de `service_role` são preservados; funções
+de trigger deixam de ter execução direta por clientes. Os dois RPCs de compartilhamento
+externo que validam token, senha e expiração continuam disponíveis conforme o módulo.
+
+O teste `supabase/tests/execucao_anonima_funcoes.sql` verifica essa fronteira sem alterar
+dados. Não se deve revogar indiscriminadamente todos os RPCs autenticados para silenciar
+o Advisor: cada aviso exige revisão de autorização e isolamento entre famílias.
+
+O registro da atualização hospedada de 04/09/2026 e as pendências de conexão privada
+estão em `docs/novosistema/operacao-testes-netlify.md`.
+
 ---
 
 ## 6. Geração de tipos TypeScript
