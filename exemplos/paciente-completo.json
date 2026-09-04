@@ -1,0 +1,28 @@
+{
+  "id": "22222222-2222-4222-8222-222222222222",
+  "familia_id": "11111111-1111-4111-8111-111111111111",
+  "nome_completo": "Jose Oliveira",
+  "cpf": "23456789012",
+  "rg": "2345678",
+  "data_nascimento": "1942-03-15",
+  "sexo": "masculino",
+  "endereco": {
+    "cep": "01001000",
+    "logradouro": "Praca da Se",
+    "numero": "100",
+    "bairro": "Se",
+    "cidade": "Sao Paulo",
+    "uf": "SP",
+    "latitude": -23.55052,
+    "longitude": -46.633308
+  },
+  "motivo_cuidado": "Acompanhamento por idade avancada",
+  "diagnostico": "Hipertensao controlada",
+  "peso": 72.5,
+  "altura": 1.7,
+  "responsavel_nome": "Maria Oliveira",
+  "responsavel_parentesco": "filha",
+  "contato_emergencia_1_nome": "Ana Oliveira",
+  "contato_emergencia_1_telefone": "+5511988888888",
+  "tipo_prontuario": "tipo2"
+}

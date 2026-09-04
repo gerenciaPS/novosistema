@@ -1,0 +1,155 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+import {
+  createLocalTestUser,
+  localTestCpf,
+  seedLocalFamilySearchData,
+  setLocalProfessionalCoordinates,
+  uploadLocalProfessionalMedia,
+} from './test-user';
+
+async function mockLocalCep(page: Page) {
+  await page.route('**/api/v1/perfil/cep/*', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          cep: '30140071',
+          logradouro: 'Avenida Afonso Pena',
+          bairro: 'Funcionarios',
+          cidade: 'Belo Horizonte',
+          uf: 'MG',
+        },
+      }),
+    });
+  });
+}
+
+async function continueForm(page: Page) {
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  const dimensions = await page.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+}
+
+test('profissional conclui o cadastro e aparece na busca da familia', async ({ page }) => {
+  test.setTimeout(120_000);
+  const professional = await createLocalTestUser('cuidador');
+  const family = await createLocalTestUser('familia');
+  let removeMedia: (() => Promise<void>) | undefined;
+  await mockLocalCep(page);
+
+  try {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto('/login');
+    await page.getByLabel('Email', { exact: true }).fill(professional.email);
+    await page.getByLabel('Senha', { exact: true }).fill(professional.password);
+    const loginResponse = page.waitForResponse(
+      (response) => response.url().endsWith('/api/v1/auth/login') && response.status() === 200,
+    );
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    const loginBody = (await (await loginResponse).json()) as {
+      data: { accessToken: string };
+    };
+    const accessToken = loginBody.data.accessToken;
+
+    await expect(page).toHaveURL(/\/perfil\/completar$/);
+    await expect(page.getByText('Etapa 1 de 5: Atuacao profissional')).toBeVisible();
+    await expect(page.getByText('Cuidador(a)', { exact: true })).toBeVisible();
+    await continueForm(page);
+
+    await page.getByLabel('Nome completo', { exact: true }).fill('Cuidador Busca E2E');
+    await page.getByLabel('CPF', { exact: true }).fill(localTestCpf(40_000));
+    await page.getByLabel('RG', { exact: true }).fill('MG9988776');
+    await page.getByLabel('Data de nascimento', { exact: true }).fill('1988-09-12');
+    await page.getByLabel('Telefone', { exact: true }).fill('31966660000');
+    await continueForm(page);
+
+    await page.getByLabel('CEP', { exact: true }).fill('30140071');
+    await expect(page.getByLabel('Logradouro', { exact: true })).toHaveValue(
+      'Avenida Afonso Pena',
+    );
+    await page.getByLabel('Numero', { exact: true }).fill('1200');
+    await continueForm(page);
+
+    await page
+      .getByLabel('Formacao profissional', { exact: true })
+      .fill('Curso profissional de cuidador de pessoas idosas.');
+    await page.getByLabel('Tempo de experiencia (anos)', { exact: true }).fill('8');
+    await page
+      .getByLabel('Experiencia profissional', { exact: true })
+      .fill('Experiencia em cuidado domiciliar, mobilidade e acompanhamento de rotinas diarias.');
+    await page
+      .getByLabel('Instituicoes ou pessoas para as quais ja trabalhou', { exact: true })
+      .fill('Residencia Assistida Local');
+    await page
+      .getByLabel('Casos clinicos e necessidades com que possui experiencia', { exact: true })
+      .fill('Alzheimer, mobilidade reduzida');
+    await page.getByLabel('Cursos realizados', { exact: true }).fill('Primeiros socorros');
+    await page.getByLabel('Nome da referencia', { exact: true }).fill('Referencia Profissional');
+    await page.getByLabel('Vinculo profissional', { exact: true }).first().fill('Supervisora');
+    await page.getByLabel('Telefone', { exact: true }).first().fill('31955550000');
+    await continueForm(page);
+
+    await page
+      .getByLabel('Descricao do perfil profissional', { exact: true })
+      .fill(
+        'Cuidador dedicado ao atendimento humanizado de pessoas idosas, com experiencia em mobilidade, companhia, higiene e organizacao segura da rotina familiar.',
+      );
+    await page
+      .getByLabel('Como voce trabalha', { exact: true })
+      .fill(
+        'Organizo o cuidado com comunicacao clara, registro da rotina e respeito aos limites definidos pela familia.',
+      );
+    await page.getByLabel('Valor por hora', { exact: true }).fill('35');
+    await page.getByLabel('Raio de atuacao (km)', { exact: true }).fill('50');
+    await page.getByLabel('Segunda', { exact: true }).check();
+    await page.getByRole('button', { name: 'Salvar dados', exact: true }).click();
+
+    await expect(page.getByRole('heading', { name: 'Confirme sua identidade' })).toBeVisible();
+    await expect(page.getByText('5 pendencia(s) para liberar o perfil.')).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    removeMedia = await uploadLocalProfessionalMedia(accessToken);
+    await setLocalProfessionalCoordinates(professional.id);
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Perfil profissional completo' })).toBeVisible();
+    await expect(page.getByText('Todas as verificacoes obrigatorias foram concluidas.')).toBeVisible();
+    await page.getByRole('link', { name: 'Finalizar cadastro', exact: true }).click();
+    await expect(page).toHaveURL(/\/painel$/);
+
+    await seedLocalFamilySearchData(family);
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
+    await page.getByLabel('Email', { exact: true }).fill(family.email);
+    await page.getByLabel('Senha', { exact: true }).fill(family.password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL(/\/painel$/);
+    await page.goto('/buscar');
+
+    const result = page.getByRole('article').filter({ hasText: 'Cuidador Busca E2E' });
+    await expect(result).toBeVisible();
+    await expect(result.getByText('Cuidador(a)', { exact: true })).toBeVisible();
+    await expect(result.getByText('R$ 35.00/hora', { exact: true })).toBeVisible();
+    await expect(page.getByText(/profissional\(is\) encontrado\(s\)/)).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    const accessibility = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa'])
+      .analyze();
+    expect(
+      accessibility.violations.filter(({ impact }) =>
+        ['serious', 'critical'].includes(impact ?? ''),
+      ),
+    ).toEqual([]);
+  } finally {
+    if (removeMedia) await removeMedia();
+    await professional.remove();
+    await family.remove();
+  }
+});

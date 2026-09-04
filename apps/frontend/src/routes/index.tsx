@@ -1,0 +1,436 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, max-lines */
+import { Navigate, createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
+
+import { AuthLayout } from '@/components/auth/AuthLayout';
+import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { AppShell } from '@/components/layout/AppShell';
+
+const page = <T extends Record<string, unknown>, K extends keyof T>(
+  loader: () => Promise<T>,
+  name: K,
+) => lazy(async () => ({ default: (await loader())[name] as React.ComponentType<any> }));
+const AvaliarPlantaoPage = page(
+  () => import('@/modules/avaliacoes/AvaliarPlantaoPage'),
+  'AvaliarPlantaoPage',
+);
+const AvaliacoesRecebidasPage = page(
+  () => import('@/modules/avaliacoes/AvaliacoesRecebidasPage'),
+  'AvaliacoesRecebidasPage',
+);
+const FinanceiroPage = page(() => import('@/modules/financeiro/FinanceiroPage'), 'FinanceiroPage');
+const CalendarioPage = page(() => import('@/modules/calendario/CalendarioPage'), 'CalendarioPage');
+const EscalaFormPage = page(() => import('@/modules/calendario/EscalaFormPage'), 'EscalaFormPage');
+const FinanceiroRedirect = page(
+  () => import('@/modules/financeiro/FinanceiroRedirect'),
+  'FinanceiroRedirect',
+);
+const AdminGestoresPage = page(
+  () => import('@/modules/gestao-escala/AdminGestoresPage'),
+  'AdminGestoresPage',
+);
+const CompartilhamentoGestorPage = page(
+  () => import('@/modules/gestao-escala/CompartilhamentoGestorPage'),
+  'CompartilhamentoGestorPage',
+);
+const GestaoEscalasPage = page(
+  () => import('@/modules/gestao-escala/GestaoEscalasPage'),
+  'GestaoEscalasPage',
+);
+const MateriaisPage = page(() => import('@/modules/materiais/MateriaisPage'), 'MateriaisPage');
+const ExternalAccessManagementPage = page(
+  () => import('@/modules/notificacoes/ExternalAccessManagementPage'),
+  'ExternalAccessManagementPage',
+);
+const ExternalAccessPage = page(
+  () => import('@/modules/notificacoes/ExternalAccessPage'),
+  'ExternalAccessPage',
+);
+const ExternalContactsPage = page(
+  () => import('@/modules/notificacoes/ExternalContactsPage'),
+  'ExternalContactsPage',
+);
+const NotificationSettingsPage = page(
+  () => import('@/modules/notificacoes/NotificationSettingsPage'),
+  'NotificationSettingsPage',
+);
+const NotificacoesPage = page(
+  () => import('@/modules/notificacoes/NotificacoesPage'),
+  'NotificacoesPage',
+);
+const PerfilOnboardingPage = page(
+  () => import('@/modules/perfil/PerfilOnboardingPage'),
+  'PerfilOnboardingPage',
+);
+const PaymentPage = page(() => import('@/modules/pagamentos/PaymentPage'), 'PaymentPage');
+const PacienteDetailPage = page(
+  () => import('@/modules/pacientes/PacienteDetailPage'),
+  'PacienteDetailPage',
+);
+const PacienteFormPage = page(
+  () => import('@/modules/pacientes/PacienteFormPage'),
+  'PacienteFormPage',
+);
+const PacientesListPage = page(
+  () => import('@/modules/pacientes/PacientesListPage'),
+  'PacientesListPage',
+);
+const PlantaoDetailPage = page(
+  () => import('@/modules/plantoes/PlantaoDetailPage'),
+  'PlantaoDetailPage',
+);
+const PlantaoFormPage = page(() => import('@/modules/plantoes/PlantaoFormPage'), 'PlantaoFormPage');
+const PlantoesListPage = page(
+  () => import('@/modules/plantoes/PlantoesListPage'),
+  'PlantoesListPage',
+);
+const PresencaPage = page(() => import('@/modules/presenca/PresencaPage'), 'PresencaPage');
+const ProntuarioHistoryPage = page(
+  () => import('@/modules/prontuarios/ProntuarioHistoryPage'),
+  'ProntuarioHistoryPage',
+);
+const ProntuarioPage = page(() => import('@/modules/prontuarios/ProntuarioPage'), 'ProntuarioPage');
+const BuscarProfissionaisPage = page(
+  () => import('@/modules/profissionais/BuscarProfissionaisPage'),
+  'BuscarProfissionaisPage',
+);
+const ProfissionalDetailPage = page(
+  () => import('@/modules/profissionais/ProfissionalDetailPage'),
+  'ProfissionalDetailPage',
+);
+const HomePage = page(() => import('@/routes/HomePage'), 'HomePage');
+const MfaSettingsPage = page(() => import('@/routes/MfaSettingsPage'), 'MfaSettingsPage');
+const ForgotPasswordPage = page(
+  () => import('@/routes/auth/ForgotPasswordPage'),
+  'ForgotPasswordPage',
+);
+const LoginPage = page(() => import('@/routes/auth/LoginPage'), 'LoginPage');
+const MfaChallengePage = page(() => import('@/routes/auth/MfaChallengePage'), 'MfaChallengePage');
+const RegisterPage = page(() => import('@/routes/auth/RegisterPage'), 'RegisterPage');
+const ResetPasswordPage = page(
+  () => import('@/routes/auth/ResetPasswordPage'),
+  'ResetPasswordPage',
+);
+const VerifyEmailPage = page(() => import('@/routes/auth/VerifyEmailPage'), 'VerifyEmailPage');
+
+const router = createBrowserRouter([
+  {
+    element: <AuthLayout />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/registro', element: <RegisterPage /> },
+      { path: '/verificar-email', element: <VerifyEmailPage /> },
+      { path: '/esqueci-senha', element: <ForgotPasswordPage /> },
+      { path: '/redefinir-senha', element: <ResetPasswordPage /> },
+      { path: '/mfa', element: <MfaChallengePage /> },
+    ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        path: '/painel',
+        element: (
+          <AppShell>
+            <HomePage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/perfil/completar',
+        element: (
+          <AppShell>
+            <PerfilOnboardingPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/gestao-escalas',
+        element: (
+          <AppShell>
+            <GestaoEscalasPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/compartilhamento-gestor',
+        element: (
+          <AppShell>
+            <CompartilhamentoGestorPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/administracao/gestores',
+        element: (
+          <AppShell>
+            <AdminGestoresPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/financeiro',
+        element: <FinanceiroRedirect />,
+      },
+      {
+        path: '/calendario',
+        element: (
+          <AppShell>
+            <CalendarioPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes/:pacienteId/calendario',
+        element: (
+          <AppShell>
+            <CalendarioPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes/:pacienteId/escalas/nova',
+        element: (
+          <AppShell>
+            <EscalaFormPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes/:pacienteId/escalas/:escalaId/editar',
+        element: (
+          <AppShell>
+            <EscalaFormPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/financeiro/familia',
+        element: (
+          <AppShell>
+            <FinanceiroPage perfil="familia" />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/financeiro/profissional',
+        element: (
+          <AppShell>
+            <FinanceiroPage perfil="profissional" />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes',
+        element: (
+          <AppShell>
+            <PacientesListPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes/novo',
+        element: (
+          <AppShell>
+            <PacienteFormPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes/:id',
+        element: (
+          <AppShell>
+            <PacienteDetailPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes/:id/editar',
+        element: (
+          <AppShell>
+            <PacienteFormPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes/:id/materiais',
+        element: (
+          <AppShell>
+            <MateriaisPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/pacientes/:id/historico',
+        element: (
+          <AppShell>
+            <ProntuarioHistoryPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes',
+        element: (
+          <AppShell>
+            <PlantoesListPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/novo',
+        element: (
+          <AppShell>
+            <PlantaoFormPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/:id',
+        element: (
+          <AppShell>
+            <PlantaoDetailPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/:id/checkin',
+        element: (
+          <AppShell>
+            <PresencaPage tipo="checkin" />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/:id/checkin-excepcional',
+        element: (
+          <AppShell>
+            <PresencaPage excepcional tipo="checkin" />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/:id/checkout',
+        element: (
+          <AppShell>
+            <PresencaPage tipo="checkout" />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/:id/checkout-excepcional',
+        element: (
+          <AppShell>
+            <PresencaPage excepcional tipo="checkout" />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/:id/prontuario',
+        element: (
+          <AppShell>
+            <ProntuarioPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/:id/pagar',
+        element: (
+          <AppShell>
+            <PaymentPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/plantoes/:id/avaliar',
+        element: (
+          <AppShell>
+            <AvaliarPlantaoPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/avaliacoes',
+        element: (
+          <AppShell>
+            <AvaliacoesRecebidasPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/buscar',
+        element: (
+          <AppShell>
+            <BuscarProfissionaisPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/favoritos',
+        element: (
+          <AppShell>
+            <BuscarProfissionaisPage favoritesOnly />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/profissionais/:profissionalId',
+        element: (
+          <AppShell>
+            <ProfissionalDetailPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/seguranca/mfa',
+        element: (
+          <AppShell>
+            <MfaSettingsPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/notificacoes',
+        element: (
+          <AppShell>
+            <NotificacoesPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/configuracoes/notificacoes',
+        element: (
+          <AppShell>
+            <NotificationSettingsPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/configuracoes/contatos-externos',
+        element: (
+          <AppShell>
+            <ExternalContactsPage />
+          </AppShell>
+        ),
+      },
+      {
+        path: '/configuracoes/acessos-externos',
+        element: (
+          <AppShell>
+            <ExternalAccessManagementPage />
+          </AppShell>
+        ),
+      },
+    ],
+  },
+  { path: '/', element: <Navigate replace to="/painel" /> },
+  { path: '/acesso-externo', element: <ExternalAccessPage /> },
+  { path: '*', element: <Navigate replace to="/" /> },
+]);
+
+export function AppRoutes() {
+  return (
+    <Suspense fallback={<p className="p-6 text-text-muted">Carregando pagina...</p>}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
+}

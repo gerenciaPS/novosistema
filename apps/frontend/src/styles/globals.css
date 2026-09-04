@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+@import './theme-tokens.css';
+
+@theme {
+  --color-bg: var(--theme-color-page);
+  --color-bg-elevated: var(--theme-color-panel);
+  --color-surface: var(--theme-color-surface);
+  --color-border: var(--theme-color-border);
+  --color-text: var(--theme-color-text);
+  --color-text-muted: var(--theme-color-text-muted);
+  --color-text-disabled: var(--theme-color-text-disabled);
+  --color-primary-50: var(--theme-color-primary-softest);
+  --color-primary-100: var(--theme-color-primary-soft);
+  --color-primary-500: var(--theme-color-primary-light);
+  --color-primary-600: var(--theme-color-primary-hover);
+  --color-primary-700: var(--theme-color-primary);
+  --color-primary: var(--color-primary-700);
+  --color-primary-foreground: var(--theme-color-primary-foreground);
+  --color-secondary-500: var(--theme-color-secondary-light);
+  --color-secondary-600: var(--theme-color-secondary);
+  --color-secondary: var(--color-secondary-600);
+  --color-secondary-foreground: var(--theme-color-primary-foreground);
+  --color-success: var(--theme-color-secondary);
+  --color-warning: var(--theme-color-warning);
+  --color-danger: var(--theme-color-danger);
+  --color-info: var(--theme-color-info);
+  --color-status-vago: var(--theme-color-text-muted);
+  --color-status-convite-enviado: var(--theme-color-warning);
+  --color-status-interesse-manifestado: var(--theme-color-info);
+  --color-status-em-negociacao: #8b5cf6;
+  --color-status-agendado: var(--theme-color-secondary);
+  --color-status-em-andamento: var(--theme-color-info);
+  --color-status-finalizado: #40514e;
+  --color-status-cancelado: var(--theme-color-danger);
+  --color-status-expirado: var(--theme-color-text-disabled);
+  --font-sans: var(--theme-font-system);
+  --font-display: var(--theme-font-brand);
+  --font-mono: var(--theme-font-mono);
+  --radius-sm: var(--theme-radius-compact);
+  --radius-md: var(--theme-radius-control);
+  --radius-lg: var(--theme-radius-card);
+  --radius-xl: var(--theme-radius-modal);
+  --shadow-sm: var(--theme-shadow-card);
+  --shadow-md: var(--theme-shadow-card);
+  --shadow-lg: var(--theme-shadow-card);
+  --shadow-modal: var(--theme-shadow-modal);
+}
+
+:root {
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-family: var(--theme-font-system);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--color-bg);
+}
+
+.font-display,
+.app-brand-title {
+  font-family: var(--theme-font-brand);
+}
+
+::selection {
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+input,
+textarea,
+select {
+  border-color: var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}

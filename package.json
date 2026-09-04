@@ -1,0 +1,46 @@
+{
+  "name": "quero-cuidar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Monorepo do sistema Quero Cuidar",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter backend --filter frontend dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter frontend test:e2e",
+    "test:coverage": "pnpm -r test:coverage",
+    "smoke:local": "node scripts/smoke-local.mjs",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write .",
+    "check": "pnpm security:boundaries && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "check:full": "pnpm check && pnpm test:e2e && pnpm smoke:local",
+    "security:boundaries": "node scripts/check-service-role-boundaries.mjs",
+    "types:generate": "echo \"Configure Supabase CLI antes de gerar tipos\"",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,css,html,yml,yaml}": "prettier --write"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.31.0",
+    "@vitest/coverage-v8": "^3.2.7",
+    "eslint": "^9.31.0",
+    "globals": "^16.3.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.2.0",
+    "prettier": "^3.6.2",
+    "supabase": "2.109.1",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.37.0"
+  }
+}

@@ -1,0 +1,84 @@
+:root {
+  --theme-color-page: #f5f2e9;
+  --theme-color-panel: #ffffff;
+  --theme-color-surface: #eee9de;
+  --theme-color-border: #ddd4c0;
+  --theme-color-text: #20302e;
+  --theme-color-text-muted: #647672;
+  --theme-color-text-disabled: #98a39f;
+  --theme-color-primary-softest: #f3f8f7;
+  --theme-color-primary-soft: #e3eeec;
+  --theme-color-primary: #1f4b47;
+  --theme-color-primary-hover: #245550;
+  --theme-color-primary-light: #2a625d;
+  --theme-color-primary-foreground: #ffffff;
+  --theme-color-secondary: #5f7f5e;
+  --theme-color-secondary-light: #718f70;
+  --theme-color-warning: #b4752e;
+  --theme-color-danger: #ab3c34;
+  --theme-color-info: #3f6f70;
+
+  --theme-font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --theme-font-brand: Georgia, 'Times New Roman', serif;
+  --theme-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --theme-font-size-brand: 22px;
+  --theme-font-size-card-title: 14px;
+  --theme-font-size-ui: 13px;
+  --theme-font-size-small: 12px;
+  --theme-font-size-shift: 11px;
+  --theme-font-size-micro: 10px;
+  --theme-font-weight-regular: 400;
+  --theme-font-weight-medium: 500;
+  --theme-font-weight-semibold: 600;
+  --theme-font-weight-bold: 700;
+  --theme-line-height-brand: 1.1;
+  --theme-line-height-body: 1.5;
+  --theme-line-height-shift: 1.2;
+  --theme-line-height-caption: 1.45;
+
+  --theme-radius-compact: 6px;
+  --theme-radius-control: 8px;
+  --theme-radius-tabs: 10px;
+  --theme-radius-rule: 12px;
+  --theme-radius-card: 14px;
+  --theme-radius-modal: 16px;
+  --theme-radius-pill: 999px;
+
+  --theme-space-1: 4px;
+  --theme-space-2: 8px;
+  --theme-space-3: 12px;
+  --theme-space-4: 16px;
+  --theme-space-5: 20px;
+  --theme-space-6: 24px;
+  --theme-space-8: 32px;
+  --theme-space-12: 48px;
+  --theme-space-16: 64px;
+  --theme-space-24: 96px;
+  --theme-space-grid-shift: 5px;
+
+  --theme-border-width: 1px;
+  --theme-border: var(--theme-border-width) solid var(--theme-color-border);
+  --theme-shadow-card: none;
+  --theme-shadow-grid: none;
+  --theme-shadow-modal: 0 18px 55px rgba(32, 48, 46, 0.2);
+}
+
+[data-theme='dark'] {
+  --theme-color-page: #17211f;
+  --theme-color-panel: #20302e;
+  --theme-color-surface: #2b3a37;
+  --theme-color-border: #465652;
+  --theme-color-text: #f4f1e8;
+  --theme-color-text-muted: #bcc8c4;
+  --theme-color-text-disabled: #7f908b;
+  --theme-color-primary-softest: #243b37;
+  --theme-color-primary-soft: #29443f;
+  --theme-color-primary: #8db6ae;
+  --theme-color-primary-hover: #79a69e;
+  --theme-color-primary-light: #6a9890;
+  --theme-color-secondary: #8aa287;
+  --theme-color-secondary-light: #9db59a;
+  --theme-color-warning: #e1ad6f;
+  --theme-color-danger: #ef8e86;
+  --theme-color-info: #8ab7b7;
+}

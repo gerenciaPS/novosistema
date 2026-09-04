@@ -1,0 +1,16 @@
+export const FEATURE_FLAGS_DEFAULTS = {
+  EMAIL_VERIFICATION_REQUIRED: true,
+  MFA_ENABLED: true,
+  SESSION_REQUIRED: false,
+  ASAAS_ENABLED: false,
+  EMAIL_ENABLED: false,
+  WHATSAPP_ENABLED: false,
+  MAPS_ENABLED: true,
+  CHECKIN_EXCEPTION_ENABLED: true,
+  PWA_ENABLED: true,
+  FEATURE_EMPRESAS: false,
+  FEATURE_CHAT: false,
+  FEATURE_EQUIPE_MULTI: false,
+} as const;
+
+export type FeatureFlagName = keyof typeof FEATURE_FLAGS_DEFAULTS;

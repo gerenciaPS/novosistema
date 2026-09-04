@@ -1,0 +1,12 @@
+{
+  "event": "PAYMENT_CONFIRMED",
+  "payment": {
+    "id": "pay_123456789",
+    "externalReference": "33333333-3333-4333-8333-333333333333",
+    "status": "CONFIRMED",
+    "value": 240,
+    "billingType": "PIX",
+    "dateCreated": "2026-07-15",
+    "confirmedDate": "2026-07-15"
+  }
+}

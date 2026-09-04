@@ -1,0 +1,25 @@
+{
+  "usuario": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "email": "familia@example.com",
+    "tipo": "familia",
+    "perfil_completo": true
+  },
+  "perfil": {
+    "nome_completo": "Maria Oliveira",
+    "cpf": "12345678901",
+    "rg": "1234567",
+    "data_nascimento": "1980-05-10",
+    "telefone": "+5511999999999",
+    "cep": "01001000",
+    "logradouro": "Praca da Se",
+    "numero": "100",
+    "bairro": "Se",
+    "cidade": "Sao Paulo",
+    "uf": "SP",
+    "contatos_emergencia": [
+      { "nome": "Ana Oliveira", "telefone": "+5511988888888" },
+      { "nome": "Joao Oliveira", "telefone": "+5511977777777" }
+    ]
+  }
+}
