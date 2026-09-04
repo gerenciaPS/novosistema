@@ -1,0 +1,17 @@
+# Publica somente o frontend. O backend Express deve ser hospedado separadamente.
+# Configure VITE_API_URL, VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+# no painel do Netlify quando os serviços de produção estiverem disponíveis.
+# Nunca envie arquivos .env locais ou chaves privadas para o frontend.
+[build]
+  base = "."
+  command = "pnpm --filter frontend build"
+  publish = "apps/frontend/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Mantém o roteamento do React ao abrir ou atualizar /login, /painel etc.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
