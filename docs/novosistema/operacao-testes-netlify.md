@@ -69,7 +69,8 @@ projeto Netlify, o contexto `production`, o emissor, o domínio e a expiração 
 de executar qualquer rota de `/api/v1`.
 
 O segredo da assinatura existe apenas no arquivo local ignorado pelo Git e como
-variável protegida do Netlify. Cabeçalhos de assinatura são ocultados nos logs.
+variável protegida do Netlify. Os dois cabeçalhos do proxy que carregam assinaturas
+ou tokens transitórios são ocultados nos logs.
 Uma chamada direta ao subdomínio do túnel, sem passar pelo Netlify, retorna `403
 ACESSO_NEGADO`. O Redis de sessões também permanece local, em container com reinício
 automático e porta vinculada apenas a `127.0.0.1:6380`.
@@ -84,15 +85,20 @@ TypeScript mantém imports ESM sem extensão e não pode ser executada diretamen
 por `node dist/index.js`. O build e o typecheck continuam sendo executados na
 validação do código.
 
+O backend e o túnel foram instalados como serviços do usuário (`LaunchAgent`) e
+reiniciam automaticamente após o login no Mac. Como o macOS impede que serviços
+automáticos leiam a pasta Desktop, o backend usa uma cópia operacional privada em
+`~/Library/Application Support/QueroCuidar/`; o repositório original continua sendo
+a fonte das alterações. O computador precisa permanecer ligado, com sessão iniciada
+e Docker Desktop ativo para que frontend remoto, API local e Redis funcionem juntos.
+
 ## O que ainda falta
 
 1. Concluir o DNSSEC no Registro.br com o novo registro DS fornecido pela
    Cloudflare e depois confirmar a ativação no painel da Cloudflare.
 2. Validar, após o deploy deste commit, o login, a renovação da sessão, o calendário
    e o bloqueio de acesso direto à API.
-3. Instalar os processos do backend e do túnel como serviços do usuário para que
-   reiniciem automaticamente após login/reinício do computador.
-4. Concluir a revisão dos avisos do Supabase Advisor antes de qualquer abertura ao
+3. Concluir a revisão dos avisos do Supabase Advisor antes de qualquer abertura ao
    público, com testes de isolamento e autorização por função.
 
 Manter o computador ligado será necessário se o backend continuar local. A privacidade

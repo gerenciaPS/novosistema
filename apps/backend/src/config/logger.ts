@@ -7,6 +7,7 @@ export const loggerRedact = {
     'req.headers.authorization',
     'req.headers.cookie',
     'req.headers.x-nf-sign',
+    'req.headers.x-nf-netlify-proxy',
     'res.headers["set-cookie"]',
     'password',
     'senha',

@@ -19,6 +19,8 @@ describe('logger', () => {
         headers: {
           authorization: 'Bearer access-token-secreto',
           cookie: 'qc_refresh=refresh-token-secreto',
+          'x-nf-netlify-proxy': 'token-interno-netlify-secreto',
+          'x-nf-sign': 'assinatura-netlify-secreta',
         },
       },
       res: {
@@ -32,6 +34,8 @@ describe('logger', () => {
 
     expect(log).not.toContain('access-token-secreto');
     expect(log).not.toContain('refresh-token-secreto');
-    expect(log.match(/\[REDACTED\]/g)).toHaveLength(3);
+    expect(log).not.toContain('token-interno-netlify-secreto');
+    expect(log).not.toContain('assinatura-netlify-secreta');
+    expect(log.match(/\[REDACTED\]/g)).toHaveLength(5);
   });
 });
