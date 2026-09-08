@@ -1,6 +1,6 @@
-# Publica somente o frontend. O backend Express deve ser hospedado separadamente.
-# Configure VITE_API_URL, VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
-# no painel do Netlify quando os serviços de produção estiverem disponíveis.
+# Publica o frontend e encaminha /api ao backend mantido no computador autorizado.
+# Configure VITE_API_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY e a assinatura
+# protegida no painel do Netlify.
 # Nunca envie arquivos .env locais ou chaves privadas para o frontend.
 [build]
   base = "."
@@ -9,6 +9,15 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+# Encaminha a API pelo mesmo dominio e assina cada requisicao no edge do Netlify.
+# O valor de NETLIFY_PROXY_SIGNATURE fica em uma variavel protegida do Netlify.
+[[redirects]]
+  from = "/api/*"
+  to = "https://api-testes.querocuidar.com.br/api/:splat"
+  status = 200
+  force = true
+  signed = "NETLIFY_PROXY_SIGNATURE"
 
 # Mantém o roteamento do React ao abrir ou atualizar /login, /painel etc.
 [[redirects]]

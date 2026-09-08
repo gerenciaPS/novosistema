@@ -21,3 +21,6 @@ backups/
 *.key
 test-results/
 playwright-report/
+
+# Local Netlify folder
+.netlify

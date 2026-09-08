@@ -6,6 +6,7 @@ export const loggerRedact = {
   paths: [
     'req.headers.authorization',
     'req.headers.cookie',
+    'req.headers.x-nf-sign',
     'res.headers["set-cookie"]',
     'password',
     'senha',

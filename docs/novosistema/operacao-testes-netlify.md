@@ -1,10 +1,11 @@
-# Estado do ambiente de testes — 04/09/2026
+# Estado do ambiente de testes — 08/09/2026
 
 ## Escopo
 
 - Interface: projeto privado `quero-cuidar-novosistema` no Netlify.
 - Banco: projeto Supabase `Quero Cuidar`, ref `ihnllhpajfgwhgocehpa`, São Paulo.
-- Backend: permanece local; nenhum túnel ou hospedagem adicional foi ativado.
+- Backend: permanece no computador local e é publicado por um túnel Cloudflare
+  nomeado, sem contratação de hospedagem adicional.
 - Os arquivos `.env` locais não foram substituídos e dados locais não foram importados.
 
 ## Backup e ensaio
@@ -58,20 +59,76 @@ Resultado restante do Advisor (não é aprovação de segurança):
 Esses avisos não foram ocultados, suprimidos nem considerados automaticamente resolvidos.
 As funções necessárias aos fluxos autenticados não foram removidas para reduzir contagens.
 
-## O que falta para testar pelo Netlify
+## Conexão privada Netlify → backend local
 
-1. Concluir a revisão dos avisos, com testes de isolamento/autorização.
-2. Preparar o backend local com configuração separada para o Supabase hospedado,
-   segredos fora do Git e sessões protegidas. Não reutilizar peppers de demonstração.
-3. Definir e autorizar o serviço de conexão HTTPS protegida entre Netlify e backend
-   local. Não expor diretamente o servidor de desenvolvimento ou o banco local.
-4. Configurar o acesso da interface à API pelo mesmo domínio, preservando cookies
-   HttpOnly/SameSite e evitando credenciais privadas no bundle do frontend.
-5. Validar login, renovação da sessão, calendário e bloqueio de acesso não autorizado.
+O ambiente remoto usa o mesmo domínio do frontend para a API:
+`https://quero-cuidar-novosistema.netlify.app/api/v1`. O Netlify encaminha essas
+requisições para `https://api-testes.querocuidar.com.br/api/v1` e adiciona uma
+assinatura JWS `HS256`. O backend valida a assinatura, o identificador exato do
+projeto Netlify, o contexto `production`, o emissor, o domínio e a expiração antes
+de executar qualquer rota de `/api/v1`.
 
-O backend usa hoje imports sem extensão no build ESM; `node dist/index.js` falhou
-com `ERR_MODULE_NOT_FOUND`. O modo local `tsx` e o empacotamento para produção são
-fluxos diferentes. A configuração de inicialização ainda precisa ser validada.
+O segredo da assinatura existe apenas no arquivo local ignorado pelo Git e como
+variável protegida do Netlify. Cabeçalhos de assinatura são ocultados nos logs.
+Uma chamada direta ao subdomínio do túnel, sem passar pelo Netlify, retorna `403
+ACESSO_NEGADO`. O Redis de sessões também permanece local, em container com reinício
+automático e porta vinculada apenas a `127.0.0.1:6380`.
+
+O túnel nomeado `quero-cuidar-backend-local` aponta somente
+`api-testes.querocuidar.com.br` para `127.0.0.1:3000`; qualquer outro hostname
+recebe `404`. Integrações externas (Asaas, e-mail, WhatsApp, mapas, web push e
+workers) permanecem desabilitadas neste ambiente de teste.
+
+O script de inicialização do backend usa `tsx src/index.ts`, pois a saída atual do
+TypeScript mantém imports ESM sem extensão e não pode ser executada diretamente
+por `node dist/index.js`. O build e o typecheck continuam sendo executados na
+validação do código.
+
+## O que ainda falta
+
+1. Concluir o DNSSEC no Registro.br com o novo registro DS fornecido pela
+   Cloudflare e depois confirmar a ativação no painel da Cloudflare.
+2. Validar, após o deploy deste commit, o login, a renovação da sessão, o calendário
+   e o bloqueio de acesso direto à API.
+3. Instalar os processos do backend e do túnel como serviços do usuário para que
+   reiniciem automaticamente após login/reinício do computador.
+4. Concluir a revisão dos avisos do Supabase Advisor antes de qualquer abertura ao
+   público, com testes de isolamento e autorização por função.
 
 Manter o computador ligado será necessário se o backend continuar local. A privacidade
 da interface no Netlify não substitui autenticação, autorização e RLS na API/banco.
+
+## Domínio: mudança de DNS autorizada em 04/09/2026
+
+O usuário autorizou a troca dos servidores DNS de `querocuidar.com.br` para a
+Cloudflare, sem contratação de hospedagem ou plano pago. O registro permanece no
+Registro.br; validade consultada: 26/04/2029. Os demais domínios da conta não foram
+alterados. A Cloudflare confirmou a assinatura **Free ($0)**. A ativação opcional
+do Zero Trust não foi concluída porque o fluxo solicitou cartão e autorização para
+possíveis cobranças excedentes; nenhum plano pago foi contratado.
+
+Servidores anteriores: `a.auto.dns.br` e `b.auto.dns.br`.
+Novos servidores atribuídos: `clark.ns.cloudflare.com` e `joselyn.ns.cloudflare.com`.
+
+Registros anteriores, importados e verificados por consulta direta em **ambos** os
+novos servidores antes da confirmação no Registro.br:
+
+| Nome                        | Tipo | Conteúdo                              | TTL anterior / novo |
+| --------------------------- | ---- | ------------------------------------- | ------------------- |
+| `querocuidar.com.br`        | MX   | prioridade `0`, destino `.` (Null MX) | 900 / 300 s (Auto)  |
+| `querocuidar.com.br`        | TXT  | `v=spf1 -all`                         | 900 / 300 s (Auto)  |
+| `_dmarc.querocuidar.com.br` | TXT  | `v=DMARC1; p=reject;`                 | 900 / 300 s (Auto)  |
+
+Não havia endereço de site ou servidor de e-mail no formulário simples do Registro.br.
+Não foram criados A/AAAA/CNAME para o domínio raiz, `www` ou `api-testes`.
+
+Às aproximadamente 11h00 (America/Sao_Paulo), o Registro.br confirmou **DNS atualizado
+com sucesso**, exibindo os dois novos servidores e um período de transição de cerca
+de duas horas. Em 08/09/2026, a delegação já respondia por
+`clark.ns.cloudflare.com` e `joselyn.ns.cloudflare.com`, e a Cloudflare marcou o
+domínio como ativo.
+
+O DS antigo foi removido durante a transição. A Cloudflare gerou um novo DS (key tag
+`2371`, algoritmo `13`, digest type `2`), que ainda precisa ser cadastrado no
+Registro.br. Não copiar o DS anterior para a nova zona. Até essa confirmação, o DNS
+funciona, mas a cadeia DNSSEC permanece incompleta.

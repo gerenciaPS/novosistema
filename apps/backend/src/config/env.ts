@@ -14,6 +14,8 @@ export const EnvSchema = z
     NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
     FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+    NETLIFY_PROXY_SECRET: z.string().min(32).optional().or(z.literal('')),
+    NETLIFY_SITE_ID: z.string().uuid().optional().or(z.literal('')),
     SUPABASE_URL: z.string().url().default('http://127.0.0.1:54321'),
     SUPABASE_ANON_KEY: z.string().default('local-anon-key'),
     SUPABASE_SERVICE_ROLE_KEY: z.string().default('local-service-role-key'),
@@ -116,6 +118,14 @@ export const EnvSchema = z
         code: z.ZodIssueCode.custom,
         path: ['SESSION_REQUIRED'],
         message: 'SESSION_REQUIRED precisa estar habilitada em producao',
+      });
+    }
+
+    if (!value.NETLIFY_PROXY_SECRET || !value.NETLIFY_SITE_ID) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['NETLIFY_PROXY_SECRET'],
+        message: 'NETLIFY_PROXY_SECRET e NETLIFY_SITE_ID sao obrigatorios em producao',
       });
     }
 

@@ -21,6 +21,7 @@ import { prontuariosRoutes } from './modules/prontuarios/prontuarios.routes';
 import { errorHandler } from './shared/middlewares/error-handler';
 import { apiRateLimit } from './shared/middlewares/rate-limit';
 import { requestLogger } from './shared/middlewares/request-logger';
+import { netlifyProxyGuard } from './shared/middlewares/netlify-proxy-guard';
 
 export function createApp() {
   const app = express();
@@ -39,6 +40,7 @@ export function createApp() {
   app.use(asaasWebhookRoutes);
   app.use(
     '/api/v1',
+    netlifyProxyGuard,
     apiRateLimit,
     avaliacoesRoutes,
     healthRoutes,

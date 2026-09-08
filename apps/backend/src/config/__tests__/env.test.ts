@@ -53,4 +53,19 @@ describe('configuracao de ambiente', () => {
       }),
     ).toThrow('SESSION_REQUIRED precisa estar habilitada em producao');
   });
+
+  it('exige a assinatura privada do Netlify em producao', () => {
+    expect(() =>
+      EnvSchema.parse({
+        NODE_ENV: 'production',
+        SESSION_REQUIRED: 'true',
+        REDIS_URL: 'redis://127.0.0.1:6380',
+        ASAAS_BASE_URL: 'https://api.asaas.com/v3',
+        SUPABASE_ANON_KEY: 'production-anon-key',
+        SUPABASE_SERVICE_ROLE_KEY: 'production-service-key',
+        MFA_RECOVERY_CODE_PEPPER: 'production-mfa-pepper-with-32-characters',
+        AUTH_ATTEMPT_KEY_PEPPER: 'production-attempt-pepper-with-32-chars',
+      }),
+    ).toThrow('NETLIFY_PROXY_SECRET e NETLIFY_SITE_ID sao obrigatorios em producao');
+  });
 });
