@@ -19,7 +19,7 @@ function decodeJson(segment: string): unknown {
 
 export interface NetlifyProxyVerification {
   expectedSiteId: string;
-  expectedSiteUrl: string;
+  expectedSiteUrls: string[];
   nowInSeconds?: number;
   secret: string;
 }
@@ -48,7 +48,9 @@ export function verifyNetlifyProxySignature(
     return (
       payload.exp >= now &&
       payload.netlify_id === verification.expectedSiteId &&
-      payload.site_url === verification.expectedSiteUrl
+      verification.expectedSiteUrls
+        .map((siteUrl) => new URL(siteUrl).origin)
+        .includes(new URL(payload.site_url).origin)
     );
   } catch {
     return false;
@@ -79,7 +81,7 @@ export const netlifyProxyGuard = createNetlifyProxyGuard(
   env.NETLIFY_PROXY_SECRET && env.NETLIFY_SITE_ID
     ? {
         expectedSiteId: env.NETLIFY_SITE_ID,
-        expectedSiteUrl: env.FRONTEND_URL,
+        expectedSiteUrls: [env.FRONTEND_URL, ...env.FRONTEND_ADDITIONAL_ORIGINS],
         secret: env.NETLIFY_PROXY_SECRET,
       }
     : undefined,

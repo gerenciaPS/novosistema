@@ -7,7 +7,7 @@ import { createNetlifyProxyGuard, type NetlifyProxyVerification } from './netlif
 
 const verification: NetlifyProxyVerification = {
   expectedSiteId: '93320dbc-e9a7-436b-8f7f-a4312a40fcfd',
-  expectedSiteUrl: 'https://quero-cuidar-novosistema.netlify.app',
+  expectedSiteUrls: ['https://querocuidar.com.br', 'https://quero-cuidar-novosistema.netlify.app'],
   nowInSeconds: 1_788_893_000,
   secret: 'segredo-de-teste-com-pelo-menos-32-caracteres',
 };
@@ -20,7 +20,7 @@ function sign(overrides: Record<string, unknown> = {}) {
       exp: verification.nowInSeconds! + 60,
       iss: 'netlify',
       netlify_id: verification.expectedSiteId,
-      site_url: verification.expectedSiteUrl,
+      site_url: verification.expectedSiteUrls[0],
       ...overrides,
     }),
   ).toString('base64url');
@@ -45,6 +45,14 @@ describe('proteção do proxy privado do Netlify', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers['cache-control']).toBe('private, no-store');
+  });
+
+  it('aceita o subdominio original do Netlify que pertence ao mesmo projeto', async () => {
+    const response = await request(appWithGuard(verification))
+      .get('/health')
+      .set('x-nf-sign', sign({ site_url: verification.expectedSiteUrls[1] }));
+
+    expect(response.status).toBe(200);
   });
 
   it.each([
