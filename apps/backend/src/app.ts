@@ -27,11 +27,16 @@ export function createApp() {
   const app = express();
   const localFrontendOrigins =
     env.NODE_ENV === 'production' ? [] : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  const allowedFrontendOrigins = [
+    env.FRONTEND_URL,
+    ...env.FRONTEND_ADDITIONAL_ORIGINS,
+    ...localFrontendOrigins,
+  ];
 
   app.use(helmet());
   app.use(
     cors({
-      origin: [...new Set([env.FRONTEND_URL, ...localFrontendOrigins])],
+      origin: [...new Set(allowedFrontendOrigins)],
       credentials: true,
     }),
   );

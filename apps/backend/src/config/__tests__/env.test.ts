@@ -3,6 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { EnvSchema } from '../env';
 
 describe('configuracao de ambiente', () => {
+  it('normaliza origens adicionais separadas por virgula', () => {
+    const parsed = EnvSchema.parse({
+      FRONTEND_ADDITIONAL_ORIGINS: 'https://querocuidar.com.br, https://www.querocuidar.com.br',
+    });
+
+    expect(parsed.FRONTEND_ADDITIONAL_ORIGINS).toEqual([
+      'https://querocuidar.com.br',
+      'https://www.querocuidar.com.br',
+    ]);
+  });
+
   it('interpreta explicitamente strings true e false nas feature flags', () => {
     const parsed = EnvSchema.parse({
       EMAIL_ENABLED: 'false',

@@ -61,12 +61,12 @@ As funções necessárias aos fluxos autenticados não foram removidas para redu
 
 ## Conexão privada Netlify → backend local
 
-O ambiente remoto usa o mesmo domínio do frontend para a API:
-`https://quero-cuidar-novosistema.netlify.app/api/v1`. O Netlify encaminha essas
-requisições para `https://api-testes.querocuidar.com.br/api/v1` e adiciona uma
-assinatura JWS `HS256`. O backend valida a assinatura, o identificador exato do
-projeto Netlify, o contexto `production`, o emissor, o domínio e a expiração antes
-de executar qualquer rota de `/api/v1`.
+O ambiente remoto usa o caminho relativo `/api/v1`, mantendo a API no mesmo domínio
+em que o frontend for aberto (`netlify.app` ou domínio próprio). O Netlify encaminha
+essas requisições para `https://api-testes.querocuidar.com.br/api/v1` e adiciona
+uma assinatura JWS `HS256`. O backend valida a assinatura, o identificador exato do
+projeto Netlify, o contexto `production`, o emissor, o domínio do projeto e a
+expiração antes de executar qualquer rota de `/api/v1`.
 
 O segredo da assinatura existe apenas no arquivo local ignorado pelo Git e como
 variável protegida do Netlify. Os dois cabeçalhos do proxy que carregam assinaturas
@@ -138,3 +138,11 @@ O DS antigo foi removido durante a transição. A Cloudflare gerou um novo DS (k
 `2371`, algoritmo `13`, digest type `2`), que ainda precisa ser cadastrado no
 Registro.br. Não copiar o DS anterior para a nova zona. Até essa confirmação, o DNS
 funciona, mas a cadeia DNSSEC permanece incompleta.
+
+Em 08/09/2026, `querocuidar.com.br` foi adicionado ao projeto do Netlify como
+domínio principal, com `www.querocuidar.com.br` redirecionando para o principal.
+Na Cloudflare, o domínio raiz usa CNAME achatado para
+`apex-loadbalancer.netlify.com`, e `www` usa CNAME para
+`quero-cuidar-novosistema.netlify.app`; ambos estão em modo **DNS only**. O Netlify
+confirmou a configuração DNS. A emissão automática do certificado Let's Encrypt
+ainda estava em andamento no encerramento desta atualização.

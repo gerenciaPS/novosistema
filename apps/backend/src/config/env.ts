@@ -14,6 +14,16 @@ export const EnvSchema = z
     NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
     FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+    FRONTEND_ADDITIONAL_ORIGINS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.string().url())),
     NETLIFY_PROXY_SECRET: z.string().min(32).optional().or(z.literal('')),
     NETLIFY_SITE_ID: z.string().uuid().optional().or(z.literal('')),
     SUPABASE_URL: z.string().url().default('http://127.0.0.1:54321'),
