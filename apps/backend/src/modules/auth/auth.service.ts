@@ -37,6 +37,28 @@ interface UsuarioRow {
   mfa_ativo: boolean;
 }
 
+type SupabaseAuthClient = ReturnType<typeof createSupabaseAuthClient>;
+
+async function establishPasswordRecoverySession(
+  client: SupabaseAuthClient,
+  input: RedefinirSenhaBody,
+) {
+  if ('tokenHash' in input) {
+    const { error } = await client.auth.verifyOtp({
+      token_hash: input.tokenHash,
+      type: 'recovery',
+    });
+    if (error) throw mapAuthError(error);
+    return;
+  }
+
+  const { error } = await client.auth.setSession({
+    access_token: input.accessToken,
+    refresh_token: input.refreshToken,
+  });
+  if (error) throw mapAuthError(error);
+}
+
 async function loadUsuario(accessToken: string): Promise<Usuario> {
   const { data, error } = await supabaseAuth(accessToken)
     .from('usuarios')
@@ -172,11 +194,7 @@ export class AuthService implements AuthServiceContract {
 
   async resetPassword(input: RedefinirSenhaBody): Promise<MessageResult> {
     const client = createSupabaseAuthClient();
-    const { error: verifyError } = await client.auth.verifyOtp({
-      token_hash: input.tokenHash,
-      type: 'recovery',
-    });
-    if (verifyError) throw mapAuthError(verifyError);
+    await establishPasswordRecoverySession(client, input);
 
     const { error: updateError } = await client.auth.updateUser({ password: input.senha });
     if (updateError) throw mapAuthError(updateError);

@@ -12,6 +12,10 @@ export interface TestUser {
 
 type LocalUserType = 'familia' | 'cuidador' | 'tecnico' | 'enfermeiro' | 'assistente';
 
+const localApiUrl = process.env.E2E_API_URL ?? 'http://localhost:3000/api/v1';
+const localApiLocation = new URL(localApiUrl);
+export const localFrontendOrigin = `${localApiLocation.protocol}//${localApiLocation.hostname}:5173`;
+
 function cpfDigit(value: string, initialWeight: number) {
   const total = [...value].reduce(
     (sum, digit, index) => sum + Number(digit) * (initialWeight - index),
@@ -65,6 +69,50 @@ export function localTestServices() {
   return { client, supabaseUrl };
 }
 
+export async function removeLocalTestUserById(userId: string) {
+  const { client } = localTestServices();
+
+  const { data: plantoes, error: plantoesError } = await client
+    .from('plantoes')
+    .select('id')
+    .or(`familia_id.eq.${userId},profissional_id.eq.${userId},cancelado_por.eq.${userId}`);
+  if (plantoesError) throw plantoesError;
+
+  const plantaoIds = (plantoes ?? []).map(({ id }) => id as string);
+  if (plantaoIds.length) {
+    for (const table of ['avaliacoes', 'consumos_material', 'pagamentos'] as const) {
+      const { error } = await client.from(table).delete().in('plantao_id', plantaoIds);
+      if (error) throw error;
+    }
+    const { error: removePlantoesError } = await client
+      .from('plantoes')
+      .delete()
+      .in('id', plantaoIds);
+    if (removePlantoesError) throw removePlantoesError;
+  }
+
+  // A auditoria operacional é intencionalmente restritiva em produção. No banco local,
+  // removemos apenas eventos ligados ao usuário sintético depois das exclusões auditadas.
+  const { error: auditError } = await client
+    .from('escala_auditoria')
+    .delete()
+    .or(`familia_id.eq.${userId},profissional_id.eq.${userId},ator_id.eq.${userId}`);
+  if (auditError) throw auditError;
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      const { error: removeError } = await client.auth.admin.deleteUser(userId);
+      if (!removeError) return;
+      lastError = removeError;
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
+  }
+  throw lastError;
+}
+
 export async function createLocalTestUser(tipo: LocalUserType): Promise<TestUser> {
   const { client } = localTestServices();
   const email = `e2e.${tipo}.${Date.now()}@example.test`;
@@ -78,26 +126,11 @@ export async function createLocalTestUser(tipo: LocalUserType): Promise<TestUser
 
   if (error || !data.user) throw error ?? new Error('Usuario E2E nao foi criado.');
 
-  async function remove() {
-    let lastError: unknown;
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      try {
-        const { error: removeError } = await client.auth.admin.deleteUser(data.user.id);
-        if (!removeError) return;
-        lastError = removeError;
-      } catch (error) {
-        lastError = error;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
-    }
-    throw lastError;
-  }
-
   return {
     id: data.user.id,
     email,
     password,
-    remove,
+    remove: () => removeLocalTestUserById(data.user.id),
   };
 }
 
@@ -106,7 +139,7 @@ export function createLocalFamilyTestUser() {
 }
 
 export async function localBackendPost<T>(path: string, accessToken: string, body: unknown) {
-  const response = await fetch(`http://localhost:3000/api/v1${path}`, {
+  const response = await fetch(`${localApiUrl}${path}`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -121,7 +154,7 @@ export async function localBackendPost<T>(path: string, accessToken: string, bod
 }
 
 export async function loginLocalTestUser(user: TestUser) {
-  const response = await fetch('http://localhost:3000/api/v1/auth/login', {
+  const response = await fetch(`${localApiUrl}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: user.email, senha: user.password }),
@@ -277,37 +310,42 @@ export async function seedLocalFamilySearchData(user: TestUser) {
   });
 
   const { client } = localTestServices();
-  const { error } = await client.from('pacientes').insert({
-    familia_id: user.id,
-    nome_completo: 'Pessoa Assistida Busca E2E',
-    cpf: localTestCpf(30_000),
-    rg: 'MG4433221',
-    data_nascimento: '1945-02-10',
-    sexo: 'feminino',
-    cep: '30140071',
-    logradouro: 'Avenida Afonso Pena',
-    numero: '1500',
-    complemento: '',
-    bairro: 'Funcionarios',
-    cidade: 'Belo Horizonte',
-    uf: 'MG',
-    latitude: -19.9321,
-    longitude: -43.9381,
-    motivo_cuidado: 'Apoio cotidiano e acompanhamento de mobilidade.',
-    diagnostico: '',
-    peso: 65,
-    altura: 1.62,
-    plano_saude: '',
-    medico_assistente: '',
-    alergias: '',
-    medicamentos_uso: '',
-    responsavel_nome: 'Familia Busca E2E',
-    responsavel_parentesco: 'Filha',
-    contato_emergencia_1_nome: 'Contato Busca Um',
-    contato_emergencia_1_telefone: '31988880000',
-    contato_emergencia_2_nome: '',
-    contato_emergencia_2_telefone: '',
-    tipo_prontuario: 'tipo2',
-  });
+  const { data, error } = await client
+    .from('pacientes')
+    .insert({
+      familia_id: user.id,
+      nome_completo: 'Pessoa Assistida Busca E2E',
+      cpf: localTestCpf(30_000),
+      rg: 'MG4433221',
+      data_nascimento: '1945-02-10',
+      sexo: 'feminino',
+      cep: '30140071',
+      logradouro: 'Avenida Afonso Pena',
+      numero: '1500',
+      complemento: '',
+      bairro: 'Funcionarios',
+      cidade: 'Belo Horizonte',
+      uf: 'MG',
+      latitude: -19.9321,
+      longitude: -43.9381,
+      motivo_cuidado: 'Apoio cotidiano e acompanhamento de mobilidade.',
+      diagnostico: '',
+      peso: 65,
+      altura: 1.62,
+      plano_saude: '',
+      medico_assistente: '',
+      alergias: '',
+      medicamentos_uso: '',
+      responsavel_nome: 'Familia Busca E2E',
+      responsavel_parentesco: 'Filha',
+      contato_emergencia_1_nome: 'Contato Busca Um',
+      contato_emergencia_1_telefone: '31988880000',
+      contato_emergencia_2_nome: '',
+      contato_emergencia_2_telefone: '',
+      tipo_prontuario: 'tipo2',
+    })
+    .select('id')
+    .single<{ id: string }>();
   if (error) throw error;
+  return data.id;
 }

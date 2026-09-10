@@ -37,7 +37,10 @@
 
 - Token de recuperação gerado e armazenado exclusivamente pelo Supabase Auth.
 - Validade: 1 hora e uso único.
-- O backend recebe o `token_hash`, confirma com o Supabase e solicita a troca de senha.
+- O formato preferencial é `token_hash`, confirmado pelo backend antes da troca de senha.
+- Por compatibilidade com o provedor padrão do Supabase, que pode devolver uma sessão no fragmento
+  da URL, o frontend remove o fragmento imediatamente e o backend também aceita o par temporário
+  `access_token`/`refresh_token`. Nenhum desses tokens é persistido pela aplicação.
 - Em produção, o Supabase Auth envia o email pelo SMTP transacional configurado para o projeto.
 
 ---

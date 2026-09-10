@@ -210,8 +210,10 @@ function recorrenciaRpcError(message: string) {
   return null;
 }
 
-function plantaoDomainRpcError(message: string) {
+function plantaoDomainRpcError(error: { code?: string; message?: string }) {
+  const message = error.message ?? '';
   return (
+    duplicateInterestError(error) ??
     horarioOcupadoRpcError(message) ??
     reagendamentoRpcError(message) ??
     recorrenciaRpcError(message)
@@ -232,9 +234,18 @@ function horarioOcupadoRpcError(message: string) {
   );
 }
 
-function rpcError(error: { code?: string; message?: string }) {
+function duplicateInterestError(error: { code?: string; message?: string }) {
+  if (error.code !== '23505' || !error.message?.includes('interesses_plantao')) return null;
+  return new AppError(
+    ERROR_CODES.INTERESSE_PLANTAO_JA_MANIFESTADO,
+    'Voce ja manifestou interesse neste plantao.',
+    409,
+  );
+}
+
+export function rpcError(error: { code?: string; message?: string }) {
   const message = error.message ?? '';
-  const domainError = plantaoDomainRpcError(message);
+  const domainError = plantaoDomainRpcError(error);
   if (domainError) return domainError;
   if (message.includes('conflito_agenda')) {
     return new AppError(
@@ -438,9 +449,31 @@ export class PlantoesService implements PlantoesServiceContract {
     return typeof data === 'string' ? data : null;
   }
 
-  private async plantaoMapeado(client: AuthClient, plantaoId: string) {
+  private async interesseUsuarioStatus(
+    client: AuthClient,
+    usuario: Usuario | undefined,
+    plantaoId: string,
+  ) {
+    if (!usuario || !['cuidador', 'tecnico', 'enfermeiro'].includes(usuario.tipo)) {
+      return undefined;
+    }
+    const { data, error } = await client
+      .from('interesses_plantao')
+      .select('status')
+      .eq('plantao_id', plantaoId)
+      .eq('profissional_id', usuario.id)
+      .maybeSingle<{ status: InteressePlantao['status'] }>();
+    if (error) throw dataError();
+    return data?.status ?? null;
+  }
+
+  private async plantaoMapeado(client: AuthClient, plantaoId: string, usuario?: Usuario) {
     const row = await this.buscarRow(client, plantaoId);
-    return mapPlantao(row, await this.profissionalNome(client, row.profissional_id));
+    const plantao = mapPlantao(row, await this.profissionalNome(client, row.profissional_id));
+    return PlantaoSchema.parse({
+      ...plantao,
+      interesseUsuarioStatus: await this.interesseUsuarioStatus(client, usuario, plantaoId),
+    });
   }
 
   private async transicionar(client: AuthClient, input: Record<string, unknown>) {
@@ -500,8 +533,8 @@ export class PlantoesService implements PlantoesServiceContract {
     );
   }
 
-  async buscar(_usuario: Usuario, accessToken: string, plantaoId: string) {
-    return this.plantaoMapeado(supabaseAuth(accessToken), plantaoId);
+  async buscar(usuario: Usuario, accessToken: string, plantaoId: string) {
+    return this.plantaoMapeado(supabaseAuth(accessToken), plantaoId, usuario);
   }
 
   async cancelar(usuario: Usuario, accessToken: string, plantaoId: string) {

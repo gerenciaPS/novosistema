@@ -4,7 +4,7 @@
   --theme-color-surface: #eee9de;
   --theme-color-border: #ddd4c0;
   --theme-color-text: #20302e;
-  --theme-color-text-muted: #647672;
+  --theme-color-text-muted: #5e6f6b;
   --theme-color-text-disabled: #98a39f;
   --theme-color-primary-softest: #f3f8f7;
   --theme-color-primary-soft: #e3eeec;
@@ -14,6 +14,7 @@
   --theme-color-primary-foreground: #ffffff;
   --theme-color-secondary: #5f7f5e;
   --theme-color-secondary-light: #718f70;
+  --theme-color-success: #557254;
   --theme-color-warning: #b4752e;
   --theme-color-danger: #ab3c34;
   --theme-color-info: #3f6f70;
@@ -78,6 +79,7 @@
   --theme-color-primary-light: #6a9890;
   --theme-color-secondary: #8aa287;
   --theme-color-secondary-light: #9db59a;
+  --theme-color-success: #8aa287;
   --theme-color-warning: #e1ad6f;
   --theme-color-danger: #ef8e86;
   --theme-color-info: #8ab7b7;

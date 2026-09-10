@@ -58,7 +58,7 @@ export function ProntuarioHistoryPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong>{new Date(item.criadoEm).toLocaleString('pt-BR')}</strong>
               <span
-                className={`rounded-full px-2 py-1 text-xs ${item.status === 'finalizado' ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'}`}
+                className={`rounded-full px-2 py-1 text-xs ${item.status === 'finalizado' ? 'bg-success/15 text-text' : 'bg-warning/15 text-text'}`}
               >
                 {item.status === 'finalizado' ? 'Assinado' : 'Em andamento'}
               </span>

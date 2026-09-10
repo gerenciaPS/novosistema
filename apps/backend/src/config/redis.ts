@@ -16,20 +16,27 @@ export async function getRedisClient() {
       logger.error('Falha de conexao com o Redis');
     });
   }
-  if (redisClient.isReady) return redisClient;
-  if (!redisConnection) {
-    redisConnection = redisClient
-      .connect()
-      .then(() => redisClient as RedisClient)
+  const client = redisClient;
+  if (client.isReady || client.isOpen) return client;
+  if (redisConnection) return redisConnection;
+
+  const connection = client
+    .connect()
+    .then(() => client)
+    .catch((error: unknown) => {
+      if (redisClient === client && !client.isOpen) redisClient = null;
+      throw error;
+      })
       .finally(() => {
-        redisConnection = null;
+        if (redisClient === client) redisConnection = null;
       });
-  }
-  return redisConnection;
+  redisConnection = connection;
+  return connection;
 }
 
 export async function closeRedisClient() {
-  if (redisClient?.isOpen) await redisClient.close();
+  const client = redisClient;
   redisClient = null;
   redisConnection = null;
+  if (client?.isOpen) await client.close();
 }

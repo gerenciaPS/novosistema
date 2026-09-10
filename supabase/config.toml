@@ -246,13 +246,15 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# Os links de autenticacao usam TokenHash para que a verificacao aconteca no backend,
+# sem expor uma sessao do Supabase no fragmento da URL do navegador.
+[auth.email.template.confirmation]
+subject = "Confirme seu email no Quero Cuidar"
+content_path = "./supabase/templates/confirmation.html"
 
-# Os templates em supabase/templates devem ser configurados no projeto hospedado.
-# O Docker Desktop desta maquina nao permite bind mount de arquivos locais nos containers.
+[auth.email.template.recovery]
+subject = "Redefina sua senha no Quero Cuidar"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

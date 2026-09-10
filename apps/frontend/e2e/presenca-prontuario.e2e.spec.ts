@@ -12,6 +12,7 @@ import {
 } from './plantao-fixture';
 import {
   createLocalTestUser,
+  localFrontendOrigin,
   seedLocalCaregiverReadyData,
   seedLocalFamilySearchData,
 } from './test-user';
@@ -78,7 +79,7 @@ test('plantao percorre pagamento, check-in, prontuario, checkout e avaliacao', a
     plantaoId = await seedLocalScheduledPlantao(family, professional);
     await seedLocalPendingPayment(plantaoId, family.id);
 
-    await context.grantPermissions(['geolocation'], { origin: 'http://localhost:5173' });
+    await context.grantPermissions(['geolocation'], { origin: localFrontendOrigin });
     await context.setGeolocation({ ...LOCAL_COORDINATES, accuracy: 8 });
     await installLiveCameraSimulation(page);
     await page.setViewportSize({ width: 412, height: 915 });

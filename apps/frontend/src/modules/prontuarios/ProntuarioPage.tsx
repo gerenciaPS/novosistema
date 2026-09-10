@@ -99,7 +99,7 @@ export function ProntuarioPage() {
           <p className="text-sm font-medium uppercase text-primary">Registro clinico</p>
           {query.data ? (
             <span
-              className={`rounded-full px-2 py-1 text-xs font-medium ${query.data.completo ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'}`}
+              className={`rounded-full px-2 py-1 text-xs font-medium ${query.data.completo ? 'bg-success/15 text-text' : 'bg-warning/15 text-text'}`}
             >
               {query.data.completo ? 'Pronto para finalizar' : 'Rascunho incompleto'}
             </span>

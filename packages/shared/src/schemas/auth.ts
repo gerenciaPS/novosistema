@@ -36,10 +36,17 @@ export const VerificarEmailQuerySchema = z.object({
   type: z.literal('email').default('email'),
 });
 
-export const RedefinirSenhaBodySchema = z.object({
-  tokenHash: z.string().min(20),
-  senha: SenhaSchema,
-});
+export const RedefinirSenhaBodySchema = z.union([
+  z.object({
+    tokenHash: z.string().min(20),
+    senha: SenhaSchema,
+  }),
+  z.object({
+    accessToken: z.string().min(20),
+    refreshToken: z.string().min(1),
+    senha: SenhaSchema,
+  }),
+]);
 
 export const AuthSessionSchema = z.object({
   accessToken: z.string().min(1),

@@ -3,9 +3,11 @@ import type { EspacoEscalaCalendario } from '@quero-cuidar/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Ban, BriefcaseBusiness, MessageSquareText, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
+import { useModalFocus } from '@/components/ui/use-modal-focus';
 import { getApiErrorMessage } from '@/lib/auth-api';
 import {
   atualizarObservacaoEspaco,
@@ -47,17 +49,21 @@ function urlEscalar(espaco: EspacoEscalaCalendario, tipo: 'convite_direto' | 'de
 export function CalendarSlotDialog({
   espaco,
   onClose,
+  onUpdated,
 }: {
   espaco: EspacoEscalaCalendario;
   onClose: () => void;
+  onUpdated?: (espacoId: string) => void;
 }) {
   const queryClient = useQueryClient();
+  const dialogRef = useModalFocus(onClose);
   const [modo, setModo] = useState<'acoes' | 'familiar' | 'desativar'>('acoes');
   const [familiar, setFamiliar] = useState({ nome: '', vinculo: '', telefone: '', observacao: '' });
   const [motivo, setMotivo] = useState('');
   const [observacao, setObservacao] = useState(espaco.observacao);
   const concluir = async () => {
     await queryClient.invalidateQueries({ queryKey: ['calendario'] });
+    onUpdated?.(espaco.id);
     onClose();
   };
   const familiarMutation = useMutation({
@@ -92,14 +98,17 @@ export function CalendarSlotDialog({
   const possuiContrato = Boolean(espaco.plantaoId);
   const podePreencher = espaco.status === 'vago' && espaco.escalaId && !possuiContrato;
 
-  return (
+  return createPortal(
     <div
       aria-labelledby="detalhe-espaco-titulo"
       aria-modal="true"
       className="fixed inset-0 z-50 grid place-items-end bg-text/45 p-0 backdrop-blur-[2px] sm:place-items-center sm:p-4"
       role="dialog"
     >
-      <section className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl border border-border bg-bg-elevated p-5 shadow-modal sm:max-w-xl sm:rounded-2xl">
+      <section
+        className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl border border-border bg-bg-elevated p-5 shadow-modal sm:max-w-xl sm:rounded-2xl"
+        ref={dialogRef}
+      >
         <header className="flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="text-sm font-semibold text-primary">Espaço da escala</p>
@@ -124,7 +133,11 @@ export function CalendarSlotDialog({
             <dd className="mt-1 font-medium">
               {espaco.status === 'folga_escala'
                 ? 'Ninguém — dia inativo'
-                : (espaco.profissional?.nome ?? espaco.familiar?.nome ?? 'Ninguém — plantão vago')}
+                : espaco.status === 'desativado'
+                  ? 'Ninguém — horário desativado'
+                  : (espaco.profissional?.nome ??
+                    espaco.familiar?.nome ??
+                    'Ninguém — plantão vago')}
             </dd>
           </div>
           <div>
@@ -364,6 +377,7 @@ export function CalendarSlotDialog({
           </p>
         )}
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

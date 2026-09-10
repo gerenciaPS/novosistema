@@ -1,8 +1,7 @@
 <h2>Redefina sua senha</h2>
 <p>Use o link abaixo para escolher uma nova senha no Quero Cuidar.</p>
 <p>
-  <a href="{{ .SiteURL }}/redefinir-senha?token_hash={{ .TokenHash }}&type=recovery">
+  <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">
     Redefinir senha
   </a>
 </p>
-

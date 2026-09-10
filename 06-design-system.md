@@ -39,7 +39,7 @@ Definidas semanticamente (não pelo nome da cor) para permitir tema claro/escuro
   --theme-color-surface: #eee9de;
   --theme-color-border: #ddd4c0;
   --theme-color-text: #20302e;
-  --theme-color-text-muted: #647672;
+  --theme-color-text-muted: #5e6f6b;
   --theme-color-text-disabled: #98a39f;
 
   /* Cor primária inicial, parametrizada para permitir troca futura da marca */
@@ -55,6 +55,7 @@ Definidas semanticamente (não pelo nome da cor) para permitir tema claro/escuro
   --theme-color-secondary: #5f7f5e;
 
   /* Estados semânticos */
+  --theme-color-success: #557254;
   --theme-color-warning: #b4752e;
   --theme-color-danger: #ab3c34;
   --theme-color-info: #3f6f70;
@@ -72,6 +73,11 @@ Definidas semanticamente (não pelo nome da cor) para permitir tema claro/escuro
 
 No Tailwind, use as classes: `bg-bg`, `text-text-muted`, `bg-primary text-primary-foreground`, etc.
 
+O tom de texto secundário e o token semântico de sucesso foram refinados para contraste WCAG AA
+no tema claro. `text-muted` alcança aproximadamente 4,73:1 sobre `page`, e `success` alcança
+aproximadamente 4,74:1 sobre a superfície clara usada nos selos. O verde secundário da identidade
+visual permanece em `#5f7f5e` e não deve ser usado como texto pequeno sobre fundos claros.
+
 ### 3.2 Tipografia
 
 - **Família de corpo e controles**: pilha nativa do sistema (`-apple-system`, `BlinkMacSystemFont`, `Segoe UI`, `system-ui`, `sans-serif`) para leitura limpa e rápida.
@@ -79,14 +85,14 @@ No Tailwind, use as classes: `bg-bg`, `text-text-muted`, `bg-primary text-primar
 - **Pesos**: 400 (regular), 500 (medium), 600 (semibold), 700 (bold).
 - **Escala** (rem):
 
-| Token       | Tamanho           | Uso                      |
-| ----------- | ----------------- | ------------------------ |
-| `brand`     | 22 px | Nome do sistema; Georgia, 600 |
-| `card-title`| 14 px | Título de card; sistema, 700  |
-| `ui`        | 13 px | Itens e botões; sistema, 400/600 |
-| `small`     | 12 px | Legendas e cabeçalhos; sistema, 400/700 |
-| `shift`     | 11 px | Plantão compacto; sistema, 600 |
-| `micro`     | 10 px | Data compacta; monoespaçada |
+| Token        | Tamanho | Uso                                     |
+| ------------ | ------- | --------------------------------------- |
+| `brand`      | 22 px   | Nome do sistema; Georgia, 600           |
+| `card-title` | 14 px   | Título de card; sistema, 700            |
+| `ui`         | 13 px   | Itens e botões; sistema, 400/600        |
+| `small`      | 12 px   | Legendas e cabeçalhos; sistema, 400/700 |
+| `shift`      | 11 px   | Plantão compacto; sistema, 600          |
+| `micro`      | 10 px   | Data compacta; monoespaçada             |
 
 - **Line-height**: 1,5 para corpo; 1,2 para títulos.
 - **Letter-spacing**: 0 por padrão para todos os textos.
@@ -111,8 +117,8 @@ Espaçamento interno padrão de cards: `16px`. Gap estrutural padrão: `16px`. C
 
 ### 3.4 Bordas e raios
 
-| Token          | Raio                        |
-| -------------- | --------------------------- |
+| Token          | Raio                         |
+| -------------- | ---------------------------- |
 | `rounded-sm`   | 6 px (chips pequenos)        |
 | `rounded-md`   | 8 px (botões, inputs)        |
 | `rounded-lg`   | 14 px (cards)                |

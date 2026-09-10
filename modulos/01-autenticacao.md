@@ -88,7 +88,7 @@ sessão ausente falham de forma fechada, sem transformar o timeout em uma prote�
 | POST   | `/api/v1/auth/logout`                                    | Invalida sessão                                              |
 | POST   | `/api/v1/auth/refresh`                                   | Renova access token a partir do cookie refresh               |
 | POST   | `/api/v1/auth/esqueci-senha`                             | Envia email com link de reset                                |
-| POST   | `/api/v1/auth/redefinir-senha`                           | Confirma novo senha com token                                |
+| POST   | `/api/v1/auth/redefinir-senha`                           | Confirma nova senha com `token_hash` ou sessão temporária    |
 | GET    | `/api/v1/auth/me`                                        | Retorna usuário autenticado                                  |
 | POST   | `/api/v1/auth/mfa/iniciar`                               | Gera fator TOTP, QR code e chave manual                      |
 | POST   | `/api/v1/auth/mfa/verificar`                             | Confirma o código e promove a sessão para `aal2`             |
@@ -136,7 +136,7 @@ backend exige o desafio MFA e uma sessão `aal2` antes de liberar endpoints prot
 | ------------------ | -------------------- | ------------------------------------------------------------ |
 | `/login`           | `LoginPage`          | email, senha e recuperação                                   |
 | `/registro`        | `RegisterPage`       | tipo de conta, email, senha e aceite                         |
-| `/verificar-email` | `VerifyEmailPage`    | valida `token_hash` e permite reenvio                        |
+| `/verificar-email` | `VerifyEmailPage`    | valida `token_hash` ou consome callback legado de sessão     |
 | `/esqueci-senha`   | `ForgotPasswordPage` | solicitação de recuperação                                   |
 | `/redefinir-senha` | `ResetPasswordPage`  | valida token e troca senha                                   |
 | `/mfa`             | `MfaChallengePage`   | desafio TOTP ou recuperação por código de uso único          |
@@ -151,15 +151,19 @@ backend exige o desafio MFA e uma sessão `aal2` antes de liberar endpoints prot
 
 1. Usuário acessa `/registro`, preenche email/senha/tipo.
 2. Recebe email de verificação.
-3. Clica no link → `/verificar-email?token=...`.
+3. Clica no link → `/verificar-email?token_hash=...&type=email` (formato preferencial).
 4. Sistema valida, marca `email_verificado=true`, redireciona para `/login`.
 5. Usuário faz login → recebe access + cookie refresh.
 
 ### Caso 2: Recuperação de senha
 
 1. `/esqueci-senha` → digita email → recebe email.
-2. Link → `/redefinir-senha?token=...`.
+2. Link → `/redefinir-senha?token_hash=...&type=recovery` (formato preferencial).
 3. Define nova senha; sistema invalida sessões antigas e redireciona para login.
+
+Os callbacks também aceitam a sessão temporária retornada no fragmento pelo template padrão do
+Supabase. Nesse modo, `access_token` e `refresh_token` são removidos imediatamente da URL, enviados
+uma única vez ao backend para estabelecer a sessão de recuperação e descartados após a troca.
 
 ### Caso 3: Login com MFA
 
@@ -234,6 +238,10 @@ backend exige o desafio MFA e uma sessão `aal2` antes de liberar endpoints prot
 - O teste `test:redis` validou duas instâncias reais contra Redis 7: bloqueio compartilhado de 5
   minutos, escalada para 10 minutos, limpeza após sucesso, contador distribuído do rate limit e
   timeout compartilhado de sessão por inatividade.
+- Em 2026-09-09, confirmação e recuperação foram validadas com mensagens reais no Mailpit usando
+  templates `token_hash`. A compatibilidade com callback de sessão também foi exercitada de ponta
+  a ponta. O plano gratuito do projeto hospedado recusou a personalização dos templates sem SMTP
+  próprio; por isso o suporte aos dois formatos permanece obrigatório até a configuração do SMTP.
 
 ---
 

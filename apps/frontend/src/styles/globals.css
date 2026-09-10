@@ -20,7 +20,7 @@
   --color-secondary-600: var(--theme-color-secondary);
   --color-secondary: var(--color-secondary-600);
   --color-secondary-foreground: var(--theme-color-primary-foreground);
-  --color-success: var(--theme-color-secondary);
+  --color-success: var(--theme-color-success);
   --color-warning: var(--theme-color-warning);
   --color-danger: var(--theme-color-danger);
   --color-info: var(--theme-color-info);

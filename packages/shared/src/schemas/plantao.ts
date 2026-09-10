@@ -84,6 +84,7 @@ export const PlantaoSchema = z.object({
   serieId: z.string().uuid().nullable().optional(),
   numeroOcorrencia: z.number().int().min(1).max(12).nullable().optional(),
   espacoEscalaId: z.string().uuid().nullable().optional(),
+  interesseUsuarioStatus: StatusInteressePlantaoSchema.nullable().optional(),
 });
 
 export const CriarPlantaoBodySchema = z

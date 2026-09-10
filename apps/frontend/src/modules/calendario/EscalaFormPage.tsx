@@ -4,10 +4,10 @@ import {
   type CriarEscalaAssistenciaBody,
   type PreviaEscalaAssistencia,
 } from '@quero-cuidar/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarRange, Clock3, Moon, Sun, UsersRound } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 import { getApiErrorMessage } from '@/lib/auth-api';
@@ -102,8 +102,13 @@ function estimarEspacos(form: CriarEscalaAssistenciaBody) {
 export function EscalaFormPage() {
   const usuario = useAuthStore((state) => state.usuario);
   const { pacienteId = '', escalaId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const hoje = dataParam(new Date());
+  const retornoData = /^\d{4}-\d{2}-\d{2}$/.test(searchParams.get('retornoData') ?? '')
+    ? searchParams.get('retornoData')!
+    : hoje;
   const pacientesQuery = useQuery({ queryKey: ['pacientes'], queryFn: listarPacientes });
   const escalaQuery = useQuery({
     queryKey: ['escala-assistencia', pacienteId, escalaId],
@@ -133,8 +138,17 @@ export function EscalaFormPage() {
       escalaId
         ? atualizarEscalaAssistencia(pacienteId, escalaId, input)
         : criarEscalaAssistencia(pacienteId, input),
-    onSuccess: () =>
-      navigate(`/pacientes/${pacienteId}/calendario?visao=mes&data=${form.dataInicio}`),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['calendario', pacienteId],
+        refetchType: 'none',
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ['escala-assistencia', pacienteId],
+        refetchType: 'none',
+      });
+      navigate(`/pacientes/${pacienteId}/calendario?visao=mes&data=${form.dataInicio}`);
+    },
   });
   const previaMutation = useMutation({
     mutationFn: (input: CriarEscalaAssistenciaBody) =>
@@ -217,9 +231,9 @@ export function EscalaFormPage() {
       ? getApiErrorMessage(mutation.error, 'Não foi possível configurar a escala.')
       : previaMutation.error
         ? getApiErrorMessage(previaMutation.error, 'Não foi possível gerar a prévia da escala.')
-      : escalaQuery.error
-        ? getApiErrorMessage(escalaQuery.error, 'Não foi possível carregar a escala.')
-        : '');
+        : escalaQuery.error
+          ? getApiErrorMessage(escalaQuery.error, 'Não foi possível carregar a escala.')
+          : '');
   const mostraDiurno = [
     'doze_trinta_seis_diurna_um',
     'doze_trinta_seis_diurna_dois',
@@ -231,10 +245,9 @@ export function EscalaFormPage() {
     'vinte_quatro_horas',
   ].includes(form.tipo);
   const mostraHorarioLivre = ['oito_horas_dias_uteis', 'customizada'].includes(form.tipo);
-  const escalaAlternada = [
-    'doze_trinta_seis_diurna_um',
-    'doze_trinta_seis_noturna_um',
-  ].includes(form.tipo);
+  const escalaAlternada = ['doze_trinta_seis_diurna_um', 'doze_trinta_seis_noturna_um'].includes(
+    form.tipo,
+  );
 
   return (
     <div className="grid gap-6">
@@ -491,12 +504,14 @@ export function EscalaFormPage() {
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt>Plantões contratados</dt>
-                  <dd className="font-semibold">{previaConfirmacao.quantidadePlantoesImpactados}</dd>
+                  <dd className="font-semibold">
+                    {previaConfirmacao.quantidadePlantoesImpactados}
+                  </dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt>Nova previsão</dt>
                   <dd className="font-semibold">
-                    {previaConfirmacao.quantidadeAtivos} blocos · R$ {' '}
+                    {previaConfirmacao.quantidadeAtivos} blocos · R${' '}
                     {previaConfirmacao.valorPrevisto.toLocaleString('pt-BR', {
                       minimumFractionDigits: 2,
                     })}
@@ -507,7 +522,8 @@ export function EscalaFormPage() {
                 <div className="rounded border border-border bg-bg p-2 text-xs" key={escala.id}>
                   <p className="font-semibold">{escala.nome}</p>
                   <p className="mt-1 text-text-muted">
-                    {escala.quantidadeEspacos} espaços futuros · {escala.quantidadePlantoes} plantões
+                    {escala.quantidadeEspacos} espaços futuros · {escala.quantidadePlantoes}{' '}
+                    plantões
                   </p>
                   {escala.profissionais.map((profissional) => (
                     <p className="mt-1" key={profissional.id}>
@@ -517,7 +533,11 @@ export function EscalaFormPage() {
                   {escala.plantaoIds.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {escala.plantaoIds.map((plantaoId) => (
-                        <Link className="font-semibold text-primary hover:underline" key={plantaoId} to={`/plantoes/${plantaoId}`}>
+                        <Link
+                          className="font-semibold text-primary hover:underline"
+                          key={plantaoId}
+                          to={`/plantoes/${plantaoId}`}
+                        >
                           Abrir plantão
                         </Link>
                       ))}
@@ -531,7 +551,9 @@ export function EscalaFormPage() {
                 </Button>
               ) : (
                 <p className="text-xs font-semibold text-danger">
-                  Cancele os plantões pelos respectivos fluxos contratuais e gere uma nova prévia.
+                  {previaConfirmacao.quantidadePlantoesImpactados > 0
+                    ? 'Cancele os plantões pelos respectivos fluxos contratuais e gere uma nova prévia.'
+                    : 'Esta configuração é incompatível com a cobertura ativa. Ajuste ou encerre a escala conflitante antes de continuar.'}
                 </p>
               )}
             </section>
@@ -551,12 +573,14 @@ export function EscalaFormPage() {
                 ? 'Salvando escala...'
                 : previaMutation.isPending
                   ? 'Analisando impacto...'
-                : escalaId
-                  ? 'Salvar nova sequência'
-                  : 'Gerar escala no calendário'}
+                  : escalaId
+                    ? 'Salvar nova sequência'
+                    : 'Gerar escala no calendário'}
             </Button>
             <Button asChild variant="ghost">
-              <Link to={`/pacientes/${pacienteId}/calendario`}>Cancelar</Link>
+              <Link to={`/pacientes/${pacienteId}/calendario?visao=mes&data=${retornoData}`}>
+                Cancelar
+              </Link>
             </Button>
           </div>
         </aside>

@@ -13,6 +13,7 @@ import {
 } from './plantao-fixture';
 import {
   createLocalTestUser,
+  localFrontendOrigin,
   seedLocalCaregiverReadyData,
   seedLocalFamilySearchData,
 } from './test-user';
@@ -84,7 +85,7 @@ test('familia acompanha material consumido no plantao e recebe alerta critico', 
     const patientId = await getLocalPatientId(family);
     plantaoId = await seedLocalScheduledPlantao(family, professional);
 
-    await context.grantPermissions(['geolocation'], { origin: 'http://localhost:5173' });
+    await context.grantPermissions(['geolocation'], { origin: localFrontendOrigin });
     await context.setGeolocation({ ...LOCAL_COORDINATES, accuracy: 8 });
     await installLiveCameraSimulation(page);
     await page.setViewportSize({ width: 412, height: 915 });

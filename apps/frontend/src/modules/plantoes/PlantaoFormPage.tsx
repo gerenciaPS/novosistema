@@ -1,5 +1,5 @@
 import type { CriarPlantaoBody, ProfissionalPublico } from '@quero-cuidar/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CalendarPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
@@ -35,6 +35,7 @@ function durationHours(inicio: string, fim: string) {
 export function PlantaoFormPage() {
   const usuario = useAuthStore((state) => state.usuario);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const pacienteInicial = searchParams.get('pacienteId') ?? '';
   const espacoEscalaId = searchParams.get('espacoId') ?? '';
@@ -59,7 +60,13 @@ export function PlantaoFormPage() {
   );
   const mutation = useMutation({
     mutationFn: criarPlantao,
-    onSuccess: (plantao) => navigate(`/plantoes/${plantao.id}`),
+    onSuccess: async (plantao) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['calendario'], refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: ['plantoes'], refetchType: 'none' }),
+      ]);
+      navigate(`/plantoes/${plantao.id}`);
+    },
   });
 
   if (!usuario) return <Navigate replace to="/login" />;

@@ -3,7 +3,7 @@ import { Navigate, createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { lazy, Suspense } from 'react';
 
 import { AuthLayout } from '@/components/auth/AuthLayout';
-import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { ProtectedRoute, RoleRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
 
 const page = <T extends Record<string, unknown>, K extends keyof T>(
@@ -147,17 +147,21 @@ const router = createBrowserRouter([
       {
         path: '/gestao-escalas',
         element: (
-          <AppShell>
-            <GestaoEscalasPage />
-          </AppShell>
+          <RoleRoute allowed={['gestor_escala']}>
+            <AppShell>
+              <GestaoEscalasPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/compartilhamento-gestor',
         element: (
-          <AppShell>
-            <CompartilhamentoGestorPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <CompartilhamentoGestorPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -175,17 +179,21 @@ const router = createBrowserRouter([
       {
         path: '/calendario',
         element: (
-          <AppShell>
-            <CalendarioPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']} redirectTo="/plantoes">
+            <AppShell>
+              <CalendarioPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/pacientes/:pacienteId/calendario',
         element: (
-          <AppShell>
-            <CalendarioPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']} redirectTo="/plantoes">
+            <AppShell>
+              <CalendarioPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -223,9 +231,11 @@ const router = createBrowserRouter([
       {
         path: '/pacientes',
         element: (
-          <AppShell>
-            <PacientesListPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <PacientesListPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -359,17 +369,21 @@ const router = createBrowserRouter([
       {
         path: '/buscar',
         element: (
-          <AppShell>
-            <BuscarProfissionaisPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <BuscarProfissionaisPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/favoritos',
         element: (
-          <AppShell>
-            <BuscarProfissionaisPage favoritesOnly />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <BuscarProfissionaisPage favoritesOnly />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {

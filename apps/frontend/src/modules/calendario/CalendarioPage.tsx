@@ -122,7 +122,8 @@ export function CalendarioPage() {
       : undefined;
   const calendario = calendarioQuery.data;
   const mostrarValor = preferenciaQuery.data?.exibirValores === 'sempre';
-  const selecionados = calendario?.espacos.filter((espaco) => espacosSelecionados.has(espaco.id)) ?? [];
+  const selecionados =
+    calendario?.espacos.filter((espaco) => espacosSelecionados.has(espaco.id)) ?? [];
   const totalSelecionado = selecionados.reduce((total, espaco) => total + espaco.valorPrevisto, 0);
   const horasSelecionadas = selecionados.reduce((total, espaco) => total + espaco.duracaoHoras, 0);
 
@@ -131,6 +132,15 @@ export function CalendarioPage() {
       const proximos = new Set(atuais);
       if (proximos.has(espaco.id)) proximos.delete(espaco.id);
       else proximos.add(espaco.id);
+      return proximos;
+    });
+  }
+
+  function removerSelecaoAtualizada(espacoId: string) {
+    setEspacosSelecionados((atuais) => {
+      if (!atuais.has(espacoId)) return atuais;
+      const proximos = new Set(atuais);
+      proximos.delete(espacoId);
       return proximos;
     });
   }
@@ -171,7 +181,9 @@ export function CalendarioPage() {
         <div className="flex flex-wrap gap-2">
           {pacienteId && (
             <Button asChild>
-              <Link to={`/pacientes/${pacienteId}/escalas/nova`}>
+              <Link
+                to={`/pacientes/${pacienteId}/escalas/nova?retornoData=${dataParam(dataReferencia)}`}
+              >
                 <CalendarRange aria-hidden="true" className="size-4" />
                 Configurar escala
               </Link>
@@ -321,7 +333,11 @@ export function CalendarioPage() {
               </div>
               {pacienteId && (
                 <Button asChild size="sm" variant="outline">
-                  <Link to={`/pacientes/${pacienteId}/escalas/nova`}>Nova configuração</Link>
+                  <Link
+                    to={`/pacientes/${pacienteId}/escalas/nova?retornoData=${dataParam(dataReferencia)}`}
+                  >
+                    Nova configuração
+                  </Link>
                 </Button>
               )}
             </div>
@@ -337,7 +353,7 @@ export function CalendarioPage() {
                     </span>
                     <Link
                       className="shrink-0 font-semibold text-primary hover:underline"
-                      to={`/pacientes/${pacienteId}/escalas/${escala.id}/editar`}
+                      to={`/pacientes/${pacienteId}/escalas/${escala.id}/editar?retornoData=${dataParam(dataReferencia)}`}
                     >
                       Editar escala
                     </Link>
@@ -460,6 +476,7 @@ export function CalendarioPage() {
           espaco={espacoSelecionado}
           key={espacoSelecionado.id}
           onClose={() => setEspacoSelecionado(null)}
+          onUpdated={removerSelecaoAtualizada}
         />
       )}
     </div>

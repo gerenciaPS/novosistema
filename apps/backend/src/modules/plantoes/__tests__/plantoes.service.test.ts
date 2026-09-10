@@ -6,6 +6,7 @@ import {
   calcularValoresPlantao,
   atingiuLimiteNegociacao,
   exigeAlertaTrabalhista,
+  rpcError,
 } from '../plantoes.service';
 
 describe('regras de plantao', () => {
@@ -36,5 +37,21 @@ describe('regras de plantao', () => {
     expect(calcularPisoNegociacao(600)).toBe(420);
     expect(atingiuLimiteNegociacao(2)).toBe(false);
     expect(atingiuLimiteNegociacao(3)).toBe(true);
+  });
+
+  it('retorna conflito especifico ao repetir interesse no mesmo plantao', () => {
+    expect(
+      rpcError({
+        code: '23505',
+        message:
+          'duplicate key value violates unique constraint interesses_plantao_plantao_id_profissional_id_key',
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        code: 'INTERESSE_PLANTAO_JA_MANIFESTADO',
+        statusCode: 409,
+        message: 'Voce ja manifestou interesse neste plantao.',
+      }),
+    );
   });
 });

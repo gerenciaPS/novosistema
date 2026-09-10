@@ -30,6 +30,7 @@ import {
   tipoSolicitacaoLabel,
 } from './plantao-format';
 import { PlantaoFinancialValues } from './PlantaoFinancialValues';
+import { PlantaoInterestStatus } from './PlantaoInterestStatus';
 
 // eslint-disable-next-line complexity
 export function PlantaoDetailPage() {
@@ -127,7 +128,8 @@ export function PlantaoDetailPage() {
   const canManifest =
     usuario.tipo !== 'familia' &&
     plantao?.tipoSolicitacao === 'demanda_aberta' &&
-    ['vago', 'interesse_manifestado'].includes(plantao.status);
+    ['vago', 'interesse_manifestado'].includes(plantao.status) &&
+    !plantao.interesseUsuarioStatus;
   const canCancel =
     usuario.tipo === 'familia' &&
     plantao &&
@@ -200,7 +202,11 @@ export function PlantaoDetailPage() {
           {canManifest && (
             <section className="grid gap-3 border-y border-border py-5">
               <h3 className="font-semibold">Manifestar interesse</h3>
+              <label className="text-sm font-medium" htmlFor="mensagem-interesse">
+                Mensagem para a família (opcional)
+              </label>
               <textarea
+                id="mensagem-interesse"
                 className="min-h-24 rounded-md border border-border bg-bg p-3"
                 maxLength={1000}
                 placeholder="Mensagem opcional para a familia"
@@ -215,6 +221,9 @@ export function PlantaoDetailPage() {
                 Tenho interesse
               </Button>
             </section>
+          )}
+          {usuario.tipo !== 'familia' && (
+            <PlantaoInterestStatus status={plantao.interesseUsuarioStatus} />
           )}
           {canRespondInvite && (
             <section className="grid gap-3 border-y border-border py-5">

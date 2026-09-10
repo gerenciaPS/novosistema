@@ -150,7 +150,7 @@ describe('CalendarioPage', () => {
     expect(within(gradeMensal).getAllByRole('gridcell')).toHaveLength(35);
     expect(screen.getByRole('link', { name: 'Editar escala' })).toHaveAttribute(
       'href',
-      `/pacientes/${pacienteId}/escalas/140d8909-ab1f-4b20-810d-82f9316f913f/editar`,
+      `/pacientes/${pacienteId}/escalas/140d8909-ab1f-4b20-810d-82f9316f913f/editar?retornoData=2026-07-15`,
     );
     expect(screen.getByRole('region', { name: 'Resumo do período' })).toHaveTextContent(
       /R\$\s*300,00/,
@@ -163,10 +163,19 @@ describe('CalendarioPage', () => {
     expect(within(gradeMensal).getByText('Cuidadora A.')).toBeInTheDocument();
     expect(within(gradeMensal).getByText('Cuidador(a)')).toBeInTheDocument();
 
-    fireEvent.click(within(gradeMensal).getByRole('button', { name: /Confirmado · Cuidadora Ana/ }));
+    const blocoMensal = within(gradeMensal).getByRole('button', {
+      name: /Confirmado · Cuidadora Ana/,
+    });
+    blocoMensal.focus();
+    fireEvent.click(blocoMensal);
     const detalhe = screen.getByRole('dialog', { name: '07:00–19:00' });
     expect(detalhe).toBeInTheDocument();
     expect(within(detalhe).getByText('Quem está escalado')).toBeInTheDocument();
     expect(within(detalhe).getByText('Cuidadora Ana')).toBeInTheDocument();
+    expect(within(detalhe).getByRole('button', { name: 'Fechar detalhes' })).toHaveFocus();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: '07:00–19:00' })).not.toBeInTheDocument();
+    expect(blocoMensal).toHaveFocus();
   });
 });

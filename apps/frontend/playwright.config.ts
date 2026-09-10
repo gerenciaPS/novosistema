@@ -2,6 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 const workspaceRoot = fileURLToPath(new URL('../..', import.meta.url));
+const apiUrl = process.env.E2E_API_URL ?? 'http://127.0.0.1:3000/api/v1';
+const apiLocation = new URL(apiUrl);
+const apiPort = apiLocation.port || '3000';
+const frontendUrl = `${apiLocation.protocol}//${apiLocation.hostname}:5173`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -12,7 +16,7 @@ export default defineConfig({
   reporter: 'line',
   use: {
     // Keep the browser and API on the same site so Strict refresh cookies are exercised faithfully.
-    baseURL: 'http://localhost:5173',
+    baseURL: frontendUrl,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
@@ -24,16 +28,16 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'pnpm --filter backend dev',
+      command: `PORT=${apiPort} pnpm --filter backend dev`,
       cwd: workspaceRoot,
-      url: 'http://127.0.0.1:3000/api/v1/health',
+      url: `${apiUrl}/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
-      command: 'pnpm --filter frontend dev',
+      command: `VITE_API_URL=${apiUrl} pnpm --filter frontend dev`,
       cwd: workspaceRoot,
-      url: 'http://127.0.0.1:5173/login',
+      url: `${frontendUrl}/login`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
