@@ -39,3 +39,9 @@ export function formatMoney(value: number) {
     currency: 'BRL',
   }).format(value);
 }
+
+export function plantaoDisplayName(pacienteNome: string | null | undefined, inicio: string) {
+  if (pacienteNome?.trim()) return pacienteNome;
+  const data = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(new Date(inicio));
+  return `Plantao em ${data}`;
+}

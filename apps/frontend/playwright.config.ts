@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
 const workspaceRoot = fileURLToPath(new URL('../..', import.meta.url));
-const apiUrl = process.env.E2E_API_URL ?? 'http://127.0.0.1:3000/api/v1';
+// A porta 3000 fica reservada ao backend online executado na maquina de homologacao.
+// O E2E usa uma instancia local isolada para nunca misturar fixtures com dados remotos.
+const apiUrl = process.env.E2E_API_URL ?? 'http://localhost:3001/api/v1';
 const apiLocation = new URL(apiUrl);
 const apiPort = apiLocation.port || '3000';
 const frontendUrl = `${apiLocation.protocol}//${apiLocation.hostname}:5173`;

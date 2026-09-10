@@ -364,6 +364,8 @@ Após a auditoria, foram corrigidos e retestados:
 - mensagens de prévia de alteração de escala diferenciando incompatibilidade de contratos existentes;
 - exportação da Escala Home Care em PDF e em mensagens individuais de texto, respeitando filtros;
 - permissão mínima de leitura para o `service_role` executar o gatilho de exclusividade entre plantões e espaços;
+- identificação da pessoa assistida nas listas de plantões visíveis ao profissional, sem ampliar o acesso aos demais dados do paciente;
+- isolamento da porta do backend E2E para impedir que fixtures locais atinjam o ambiente online;
 - isolamento, limpeza e remoção confiável das contas e dados sintéticos dos testes E2E.
 
 Validação concluída nesta rodada:
@@ -371,7 +373,7 @@ Validação concluída nesta rodada:
 - `pnpm check`: aprovado;
 - 63 testes do pacote compartilhado: aprovados;
 - 171 testes do backend: aprovados;
-- 103 testes do frontend: aprovados;
+- 105 testes do frontend: aprovados;
 - 13 cenários E2E: aprovados;
 - lint, tipagem e build de produção: aprovados;
 - contas sintéticas remanescentes no Supabase local após os testes: zero.

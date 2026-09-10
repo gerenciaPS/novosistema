@@ -297,7 +297,11 @@ export function rpcError(error: { code?: string; message?: string }) {
   return dataError();
 }
 
-function mapPlantao(row: PlantaoRow, profissionalNome: string | null = null) {
+function mapPlantao(
+  row: PlantaoRow,
+  profissionalNome: string | null = null,
+  pacienteNome: string | null = row.pacientes?.nome_completo ?? null,
+) {
   return PlantaoSchema.parse({
     id: row.id,
     familiaId: row.familia_id,
@@ -317,7 +321,7 @@ function mapPlantao(row: PlantaoRow, profissionalNome: string | null = null) {
     valorLiquido: Number(row.valor_liquido),
     alertaTrabalhista: row.alerta_trabalhista,
     aceiteRiscoId: row.aceite_risco_id,
-    pacienteNome: row.pacientes?.nome_completo ?? null,
+    pacienteNome,
     profissionalNome,
     criadoEm: row.criado_em,
     atualizadoEm: row.atualizado_em,
@@ -449,6 +453,20 @@ export class PlantoesService implements PlantoesServiceContract {
     return typeof data === 'string' ? data : null;
   }
 
+  private async pacienteNomes(client: AuthClient, plantaoIds: string[]) {
+    if (plantaoIds.length === 0) return new Map<string, string>();
+    const { data, error } = await client.rpc('nomes_pacientes_plantoes_visiveis', {
+      p_plantao_ids: plantaoIds,
+    });
+    if (error) throw dataError();
+    return new Map(
+      ((data ?? []) as { paciente_nome: string; plantao_id: string }[]).map((item) => [
+        item.plantao_id,
+        item.paciente_nome,
+      ]),
+    );
+  }
+
   private async interesseUsuarioStatus(
     client: AuthClient,
     usuario: Usuario | undefined,
@@ -469,7 +487,12 @@ export class PlantoesService implements PlantoesServiceContract {
 
   private async plantaoMapeado(client: AuthClient, plantaoId: string, usuario?: Usuario) {
     const row = await this.buscarRow(client, plantaoId);
-    const plantao = mapPlantao(row, await this.profissionalNome(client, row.profissional_id));
+    const pacienteNomes = await this.pacienteNomes(client, [plantaoId]);
+    const plantao = mapPlantao(
+      row,
+      await this.profissionalNome(client, row.profissional_id),
+      row.pacientes?.nome_completo ?? pacienteNomes.get(plantaoId) ?? null,
+    );
     return PlantaoSchema.parse({
       ...plantao,
       interesseUsuarioStatus: await this.interesseUsuarioStatus(client, usuario, plantaoId),
@@ -526,9 +549,17 @@ export class PlantoesService implements PlantoesServiceContract {
       .order('inicio', { ascending: true })
       .returns<PlantaoRow[]>();
     if (error) throw dataError();
+    const pacienteNomes = await this.pacienteNomes(
+      client,
+      (data ?? []).map((row) => row.id),
+    );
     return Promise.all(
       (data ?? []).map(async (row) =>
-        mapPlantao(row, await this.profissionalNome(client, row.profissional_id)),
+        mapPlantao(
+          row,
+          await this.profissionalNome(client, row.profissional_id),
+          row.pacientes?.nome_completo ?? pacienteNomes.get(row.id) ?? null,
+        ),
       ),
     );
   }

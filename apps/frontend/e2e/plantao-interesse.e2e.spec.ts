@@ -55,12 +55,15 @@ test('familia cria demanda, cuidador manifesta interesse e e selecionado', async
       .filter({ hasText: 'Demanda aberta' })
       .filter({ hasText: 'R$ 280,00' });
     await expect(openDemand).toBeVisible();
+    await expect(openDemand.getByText('Pessoa Assistida Busca E2E', { exact: true })).toBeVisible();
     await openDemand.getByRole('link', { name: 'Ver plantao', exact: true }).click();
     await page
       .getByPlaceholder('Mensagem opcional para a familia')
       .fill('Tenho experiencia com mobilidade e disponibilidade para este horario.');
     await page.getByRole('button', { name: 'Tenho interesse', exact: true }).click();
-    await expect(page.getByText('Interesse manifestado · Demanda aberta', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Interesse manifestado · Demanda aberta', { exact: true }),
+    ).toBeVisible();
 
     await switchAccount(page, family);
     await page.goto(plantaoUrl);
@@ -71,9 +74,7 @@ test('familia cria demanda, cuidador manifesta interesse e e selecionado', async
 
     await expect(page.getByText('Agendado · Demanda aberta', { exact: true })).toBeVisible();
     await expect(page.getByText('Cuidador Plantao E2E', { exact: true }).first()).toBeVisible();
-    const accessibility = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa'])
-      .analyze();
+    const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(
       accessibility.violations.filter(({ impact }) =>
         ['serious', 'critical'].includes(impact ?? ''),

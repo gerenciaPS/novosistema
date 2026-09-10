@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import {
   formatDateTime,
   formatMoney,
+  plantaoDisplayName,
   statusPlantaoLabel,
   tipoSolicitacaoLabel,
 } from './plantao-format';
@@ -78,7 +79,9 @@ export function PlantoesListPage() {
                 <span aria-hidden="true">·</span>
                 <span>{statusPlantaoLabel[plantao.status]}</span>
               </div>
-              <h3 className="mt-2 font-semibold">{plantao.pacienteNome ?? 'Plantao'}</h3>
+              <h3 className="mt-2 font-semibold">
+                {plantaoDisplayName(plantao.pacienteNome, plantao.inicio)}
+              </h3>
               <p className="mt-1 text-sm text-text-muted">
                 {formatDateTime(plantao.inicio)} ate {formatDateTime(plantao.fim)}
               </p>

@@ -12,7 +12,7 @@ export interface TestUser {
 
 type LocalUserType = 'familia' | 'cuidador' | 'tecnico' | 'enfermeiro' | 'assistente';
 
-const localApiUrl = process.env.E2E_API_URL ?? 'http://localhost:3000/api/v1';
+const localApiUrl = process.env.E2E_API_URL ?? 'http://localhost:3001/api/v1';
 const localApiLocation = new URL(localApiUrl);
 export const localFrontendOrigin = `${localApiLocation.protocol}//${localApiLocation.hostname}:5173`;
 
