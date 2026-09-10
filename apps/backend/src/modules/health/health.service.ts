@@ -9,9 +9,10 @@ export interface ReadinessDependencies {
 }
 
 async function checkDatabase() {
-  const response = await fetch(new URL('/rest/v1/', env.SUPABASE_URL), {
-    method: 'HEAD',
-    headers: { apikey: env.SUPABASE_ANON_KEY },
+  const response = await fetch(new URL('/rest/v1/rpc/healthcheck_database', env.SUPABASE_URL), {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: '{}',
   });
   if (!response.ok) throw new Error('Supabase indisponivel');
 }
