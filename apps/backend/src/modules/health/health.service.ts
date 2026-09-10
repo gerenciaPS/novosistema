@@ -1,6 +1,5 @@
 import { env } from '../../config/env';
 import { getRedisClient } from '../../config/redis';
-import { createSupabaseAuthClient } from '../../config/supabase';
 
 type DependencyState = 'disabled' | 'error' | 'ok';
 
@@ -10,10 +9,11 @@ export interface ReadinessDependencies {
 }
 
 async function checkDatabase() {
-  const { error } = await createSupabaseAuthClient()
-    .from('usuarios')
-    .select('id', { count: 'exact', head: true });
-  if (error) throw error;
+  const response = await fetch(new URL('/rest/v1/', env.SUPABASE_URL), {
+    method: 'HEAD',
+    headers: { apikey: env.SUPABASE_ANON_KEY },
+  });
+  if (!response.ok) throw new Error('Supabase indisponivel');
 }
 
 async function checkRedis() {
