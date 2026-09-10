@@ -20,4 +20,11 @@ describe('GET /api/v1/health', () => {
     expect(response.status).toBe(200);
     expect(response.headers['access-control-allow-origin']).toBe('http://127.0.0.1:5173');
   });
+
+  it('expoe uma verificacao de processo independente das dependencias', async () => {
+    const response = await request(createApp()).get('/api/v1/health/live');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe('ok');
+  });
 });
