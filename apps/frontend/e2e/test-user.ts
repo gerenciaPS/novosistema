@@ -10,7 +10,7 @@ export interface TestUser {
   remove: () => Promise<void>;
 }
 
-type LocalUserType = 'familia' | 'cuidador' | 'tecnico' | 'enfermeiro' | 'assistente';
+type LocalUserType = 'familia' | 'cuidador' | 'tecnico' | 'enfermeiro' | 'assistente' | 'admin';
 
 const localApiUrl = process.env.E2E_API_URL ?? 'http://localhost:3001/api/v1';
 const localApiLocation = new URL(localApiUrl);

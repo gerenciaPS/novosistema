@@ -370,6 +370,7 @@ Após a auditoria, foram corrigidos e retestados:
 - confirmação de e-mail e redefinição de senha validadas de ponta a ponta com os links reais recebidos no Mailpit;
 - MFA validado de ponta a ponta: ativação TOTP, novo login, códigos de recuperação e remoção emergencial do fator;
 - preferências de notificação, contatos externos e acesso temporário validados da criação à revogação;
+- convite administrativo do gestor, definição de senha, vínculo com a família, compartilhamento seletivo e revogação validados de ponta a ponta;
 - respostas `401` de endpoints públicos deixaram de acionar indevidamente a renovação de sessão, preservando a mensagem correta de credencial inválida;
 - barreiras de perfil aplicadas antes da montagem das demais telas exclusivas de família, profissional e administração;
 - isolamento, limpeza e remoção confiável das contas e dados sintéticos dos testes E2E.
@@ -380,7 +381,7 @@ Validação concluída nesta rodada:
 - 63 testes do pacote compartilhado: aprovados;
 - 174 testes do backend: aprovados;
 - 105 testes do frontend: aprovados;
-- 17 cenários E2E: aprovados;
+- 18 cenários E2E: aprovados;
 - lint, tipagem e build de produção: aprovados;
 - contas sintéticas remanescentes no Supabase local após os testes: zero.
 
