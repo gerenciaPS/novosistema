@@ -367,6 +367,11 @@ Após a auditoria, foram corrigidos e retestados:
 - identificação da pessoa assistida nas listas de plantões visíveis ao profissional, sem ampliar o acesso aos demais dados do paciente;
 - isolamento da porta do backend E2E para impedir que fixtures locais atinjam o ambiente online;
 - health checks separados de processo (`/health/live`) e prontidão de banco/Redis (`/health/ready`);
+- confirmação de e-mail e redefinição de senha validadas de ponta a ponta com os links reais recebidos no Mailpit;
+- MFA validado de ponta a ponta: ativação TOTP, novo login, códigos de recuperação e remoção emergencial do fator;
+- preferências de notificação, contatos externos e acesso temporário validados da criação à revogação;
+- respostas `401` de endpoints públicos deixaram de acionar indevidamente a renovação de sessão, preservando a mensagem correta de credencial inválida;
+- barreiras de perfil aplicadas antes da montagem das demais telas exclusivas de família, profissional e administração;
 - isolamento, limpeza e remoção confiável das contas e dados sintéticos dos testes E2E.
 
 Validação concluída nesta rodada:
@@ -375,7 +380,7 @@ Validação concluída nesta rodada:
 - 63 testes do pacote compartilhado: aprovados;
 - 174 testes do backend: aprovados;
 - 105 testes do frontend: aprovados;
-- 13 cenários E2E: aprovados;
+- 17 cenários E2E: aprovados;
 - lint, tipagem e build de produção: aprovados;
 - contas sintéticas remanescentes no Supabase local após os testes: zero.
 

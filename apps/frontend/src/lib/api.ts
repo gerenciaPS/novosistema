@@ -46,6 +46,12 @@ export async function refreshSession() {
   return refreshPromise;
 }
 
+function shouldRefreshSession(error: AxiosError, request?: RetryableRequest) {
+  if (error.response?.status !== 401 || !request) return false;
+  if (request._retriedAfterRefresh || request.url?.includes('/auth/')) return false;
+  return Boolean(request.headers.Authorization);
+}
+
 api.interceptors.request.use((config) => {
   const accessToken = useAuthStore.getState().accessToken;
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
@@ -56,16 +62,7 @@ api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const request = error.config as RetryableRequest | undefined;
-    const isAuthRequest = request?.url?.includes('/auth/') ?? false;
-
-    if (
-      error.response?.status !== 401 ||
-      !request ||
-      request._retriedAfterRefresh ||
-      isAuthRequest
-    ) {
-      throw error;
-    }
+    if (!shouldRefreshSession(error, request) || !request) throw error;
 
     request._retriedAfterRefresh = true;
     try {

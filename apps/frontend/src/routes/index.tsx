@@ -167,9 +167,11 @@ const router = createBrowserRouter([
       {
         path: '/administracao/gestores',
         element: (
-          <AppShell>
-            <AdminGestoresPage />
-          </AppShell>
+          <RoleRoute allowed={['admin']}>
+            <AppShell>
+              <AdminGestoresPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -199,33 +201,44 @@ const router = createBrowserRouter([
       {
         path: '/pacientes/:pacienteId/escalas/nova',
         element: (
-          <AppShell>
-            <EscalaFormPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <EscalaFormPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/pacientes/:pacienteId/escalas/:escalaId/editar',
         element: (
-          <AppShell>
-            <EscalaFormPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <EscalaFormPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/financeiro/familia',
         element: (
-          <AppShell>
-            <FinanceiroPage perfil="familia" />
-          </AppShell>
+          <RoleRoute allowed={['familia']} redirectTo="/financeiro">
+            <AppShell>
+              <FinanceiroPage perfil="familia" />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/financeiro/profissional',
         element: (
-          <AppShell>
-            <FinanceiroPage perfil="profissional" />
-          </AppShell>
+          <RoleRoute
+            allowed={['cuidador', 'tecnico', 'enfermeiro']}
+            redirectTo="/financeiro"
+          >
+            <AppShell>
+              <FinanceiroPage perfil="profissional" />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -241,41 +254,51 @@ const router = createBrowserRouter([
       {
         path: '/pacientes/novo',
         element: (
-          <AppShell>
-            <PacienteFormPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <PacienteFormPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/pacientes/:id',
         element: (
-          <AppShell>
-            <PacienteDetailPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <PacienteDetailPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/pacientes/:id/editar',
         element: (
-          <AppShell>
-            <PacienteFormPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <PacienteFormPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/pacientes/:id/materiais',
         element: (
-          <AppShell>
-            <MateriaisPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <MateriaisPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/pacientes/:id/historico',
         element: (
-          <AppShell>
-            <ProntuarioHistoryPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <ProntuarioHistoryPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -289,9 +312,11 @@ const router = createBrowserRouter([
       {
         path: '/plantoes/novo',
         element: (
-          <AppShell>
-            <PlantaoFormPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <PlantaoFormPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -345,9 +370,11 @@ const router = createBrowserRouter([
       {
         path: '/plantoes/:id/pagar',
         element: (
-          <AppShell>
-            <PaymentPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <PaymentPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -389,9 +416,11 @@ const router = createBrowserRouter([
       {
         path: '/profissionais/:profissionalId',
         element: (
-          <AppShell>
-            <ProfissionalDetailPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <ProfissionalDetailPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -421,17 +450,21 @@ const router = createBrowserRouter([
       {
         path: '/configuracoes/contatos-externos',
         element: (
-          <AppShell>
-            <ExternalContactsPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <ExternalContactsPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/configuracoes/acessos-externos',
         element: (
-          <AppShell>
-            <ExternalAccessManagementPage />
-          </AppShell>
+          <RoleRoute allowed={['familia']}>
+            <AppShell>
+              <ExternalAccessManagementPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
     ],
