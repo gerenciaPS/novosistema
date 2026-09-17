@@ -5,6 +5,7 @@ import { lazy, Suspense } from 'react';
 import { AuthLayout } from '@/components/auth/AuthLayout';
 import { ProtectedRoute, RoleRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
+import { RouteErrorPage } from '@/routes/RouteErrorPage';
 
 const page = <T extends Record<string, unknown>, K extends keyof T>(
   loader: () => Promise<T>,
@@ -116,6 +117,7 @@ const VerifyEmailPage = page(() => import('@/routes/auth/VerifyEmailPage'), 'Ver
 const router = createBrowserRouter([
   {
     element: <AuthLayout />,
+    errorElement: <RouteErrorPage returnTo="/login" />,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/registro', element: <RegisterPage /> },
@@ -127,6 +129,7 @@ const router = createBrowserRouter([
   },
   {
     element: <ProtectedRoute />,
+    errorElement: <RouteErrorPage />,
     children: [
       {
         path: '/painel',
