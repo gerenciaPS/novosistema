@@ -9,6 +9,7 @@ import {
   PreferenciaValoresCalendarioSchema,
   ResumoCalendarioSchema,
   type AtualizarObservacaoEspacoBody,
+  type AtualizarHorarioEspacoBody,
   type CalendarioQuery,
   type CriarEscalaAssistenciaBody,
   type DesativarEspacoBody,
@@ -83,6 +84,13 @@ interface PagamentoCalendarioRow {
   valor_bruto: number;
 }
 
+interface CoberturaFamiliarRow {
+  espaco_id: string;
+  nome: string;
+  vinculo: string;
+  telefone: string;
+}
+
 interface ProfissionalCalendarioRow {
   usuario_id: string;
   tipo: 'cuidador' | 'tecnico' | 'enfermeiro' | 'assistente';
@@ -134,10 +142,7 @@ function mapearErroAcao(message: string) {
       409,
     );
   }
-  if (
-    message.includes('substituicao_24h_') ||
-    message.includes('confirmacao_substituicao_24h')
-  ) {
+  if (message.includes('substituicao_24h_') || message.includes('confirmacao_substituicao_24h')) {
     return new AppError(
       ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
       message.includes('contratos_ativos')
@@ -176,6 +181,34 @@ function mapearErroAcao(message: string) {
       409,
     );
   }
+  if (message.includes('horario_com_profissional_confirmado')) {
+    return new AppError(
+      ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
+      'Há profissional confirmado neste plantão. Use o reagendamento contratual para alterar o horário.',
+      409,
+    );
+  }
+  if (message.includes('folga_nao_editavel')) {
+    return new AppError(
+      ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
+      'A folga pertence à recorrência 12x36 e só pode ser alterada pela configuração da escala.',
+      409,
+    );
+  }
+  if (message.includes('profissional_ja_escalado_no_espaco')) {
+    return new AppError(
+      ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
+      'Este profissional já está vinculado a este plantão.',
+      409,
+    );
+  }
+  if (message.includes('familiar_ja_escalado')) {
+    return new AppError(
+      ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
+      'Este familiar já está vinculado a este plantão.',
+      409,
+    );
+  }
   if (message.includes('espaco_nao_encontrado')) {
     return new AppError(ERROR_CODES.NAO_ENCONTRADO, 'Espaco da escala nao encontrado.', 404);
   }
@@ -208,15 +241,12 @@ function dataEmMilissegundos(data: string) {
   return new Date(`${data}T12:00:00-03:00`).getTime();
 }
 
-function periodosSobrepostos(
-  inicioA: string,
-  fimA: string | null,
-  inicioB: string,
-  fimB: string,
-) {
+function periodosSobrepostos(inicioA: string, fimA: string | null, inicioB: string, fimB: string) {
   const aFim = fimA ? dataEmMilissegundos(fimA) : Number.POSITIVE_INFINITY;
-  return dataEmMilissegundos(inicioA) <= dataEmMilissegundos(fimB)
-    && dataEmMilissegundos(inicioB) <= aFim;
+  return (
+    dataEmMilissegundos(inicioA) <= dataEmMilissegundos(fimB) &&
+    dataEmMilissegundos(inicioB) <= aFim
+  );
 }
 
 function faixa12x36(tipo: TipoEscalaAssistencia) {
@@ -329,7 +359,10 @@ export function agregarResumoCalendario(plantoes: PlantaoCalendario[]) {
   });
 }
 
-export function agregarResumoEspacos(espacos: EspacoEscalaCalendario[]) {
+export function agregarResumoEspacos(
+  espacos: EspacoEscalaCalendario[],
+  plantoes?: PlantaoCalendario[],
+) {
   const ativos = espacos.filter(
     (item) => item.status !== 'desativado' && item.status !== 'folga_escala',
   );
@@ -347,23 +380,47 @@ export function agregarResumoEspacos(espacos: EspacoEscalaCalendario[]) {
       valorPrevisto: number;
     }
   >();
-  for (const espaco of externos) {
-    if (!espaco.profissional) continue;
-    const atual = porProfissional.get(espaco.profissional.id) ?? {
-      profissionalId: espaco.profissional.id,
-      nome: espaco.profissional.nome,
-      quantidadePlantoes: 0,
-      totalHoras: 0,
-      valorPrevisto: 0,
-    };
-    atual.quantidadePlantoes += 1;
-    atual.totalHoras = arredondar(atual.totalHoras + espaco.duracaoHoras);
-    atual.valorPrevisto = arredondar(atual.valorPrevisto + espaco.valorPrevisto);
-    porProfissional.set(atual.profissionalId, atual);
+  if (plantoes) {
+    const vigentes = plantoes.filter((item) => !STATUS_TERMINAIS_SEM_PROJECAO.has(item.status));
+    for (const plantao of vigentes) {
+      const profissional = plantao.profissional;
+      if (!profissional) continue;
+      const atual = porProfissional.get(profissional.id) ?? {
+        profissionalId: profissional.id,
+        nome: profissional.nome,
+        quantidadePlantoes: 0,
+        totalHoras: 0,
+        valorPrevisto: 0,
+      };
+      atual.quantidadePlantoes += 1;
+      atual.totalHoras = arredondar(atual.totalHoras + plantao.duracaoHoras);
+      atual.valorPrevisto = arredondar(atual.valorPrevisto + plantao.valorBruto);
+      porProfissional.set(atual.profissionalId, atual);
+    }
+  } else {
+    for (const espaco of externos) {
+      const profissionais =
+        espaco.profissionais ?? (espaco.profissional ? [espaco.profissional] : []);
+      for (const profissional of profissionais) {
+        const atual = porProfissional.get(profissional.id) ?? {
+          profissionalId: profissional.id,
+          nome: profissional.nome,
+          quantidadePlantoes: 0,
+          totalHoras: 0,
+          valorPrevisto: 0,
+        };
+        atual.quantidadePlantoes += 1;
+        atual.totalHoras = arredondar(atual.totalHoras + espaco.duracaoHoras);
+        atual.valorPrevisto = arredondar(
+          atual.valorPrevisto + espaco.valorPrevisto / profissionais.length,
+        );
+        porProfissional.set(atual.profissionalId, atual);
+      }
+    }
   }
   const somarFinanceiro = (status: StatusFinanceiroCalendario) =>
     arredondar(
-      externos
+      (plantoes ?? externos)
         .filter((item) => item.financeiro.status === status)
         .reduce((total, item) => total + item.financeiro.valor, 0),
     );
@@ -372,7 +429,9 @@ export function agregarResumoEspacos(espacos: EspacoEscalaCalendario[]) {
     quantidadePlantoes: ativos.length,
     quantidadeVagos: ativos.filter((item) => item.status === 'vago').length,
     quantidadeConfirmados: cobertos.length,
-    quantidadeFamiliares: ativos.filter((item) => item.status === 'familiar').length,
+    quantidadeFamiliares: ativos.filter(
+      (item) => (item.familiares?.length ?? (item.familiar ? 1 : 0)) > 0,
+    ).length,
     quantidadeDesativados: espacos.filter((item) => item.status === 'desativado').length,
     quantidadeFolgas: espacos.filter((item) => item.status === 'folga_escala').length,
     totalHoras: arredondar(ativos.reduce((total, item) => total + item.duracaoHoras, 0)),
@@ -492,12 +551,7 @@ export class CalendarioService implements CalendarioServiceContract {
 
     const fimProposto = input.dataFim ?? gerada.dataFimGerada;
     const ativas = (escalasData ?? []).filter((escala) =>
-      periodosSobrepostos(
-        escala.data_inicio,
-        escala.data_fim,
-        input.dataInicio,
-        fimProposto,
-      ),
+      periodosSobrepostos(escala.data_inicio, escala.data_fim, input.dataInicio, fimProposto),
     );
     let acao: 'criar' | 'substituir_por_24h' | 'combinar_12x36' | 'bloqueada' = 'criar';
     let mensagem: string | null = null;
@@ -525,20 +579,23 @@ export class CalendarioService implements CalendarioServiceContract {
             if (escala.tipo !== input.tipo) return false;
             const diferencaDias = Math.abs(
               Math.round(
-                (dataEmMilissegundos(input.dataInicio) - dataEmMilissegundos(escala.data_inicio))
-                  / 86_400_000,
+                (dataEmMilissegundos(input.dataInicio) - dataEmMilissegundos(escala.data_inicio)) /
+                  86_400_000,
               ),
             );
-            return diferencaDias % 2 === 1
-              && escala.data_fim === (input.dataFim ?? null)
-              && String(escala.configuracao[chaveInicio]) === String(input[chaveInicio])
-              && String(escala.configuracao[chaveFim]) === String(input[chaveFim]);
+            return (
+              diferencaDias % 2 === 1 &&
+              escala.data_fim === (input.dataFim ?? null) &&
+              String(escala.configuracao[chaveInicio]) === String(input[chaveInicio]) &&
+              String(escala.configuracao[chaveFim]) === String(input[chaveFim])
+            );
           });
           if (combinaveis.length === 1 && mesmaFaixa.length === 1) {
             acao = 'combinar_12x36';
             impactadas = combinaveis;
             escalaComplementarId = combinaveis[0]!.id;
-            mensagem = 'As alternâncias são complementares e formarão uma única cobertura com dois profissionais.';
+            mensagem =
+              'As alternâncias são complementares e formarão uma única cobertura com dois profissionais.';
           } else if (mesmaFaixa.length > 0) {
             acao = 'bloqueada';
             impactadas = mesmaFaixa;
@@ -574,7 +631,11 @@ export class CalendarioService implements CalendarioServiceContract {
       : { data: [] as PlantaoImpactoRow[], error: null };
     if (plantoesError) throw dadosIndisponiveis();
     const profissionalIds = [
-      ...new Set((plantoesData ?? []).flatMap((item) => item.profissional_id ? [item.profissional_id] : [])),
+      ...new Set(
+        (plantoesData ?? []).flatMap((item) =>
+          item.profissional_id ? [item.profissional_id] : [],
+        ),
+      ),
     ];
     const { data: profissionaisData, error: profissionaisError } = profissionalIds.length
       ? await client.rpc('listar_profissionais_publicos', { p_experiencia: null })
@@ -621,10 +682,13 @@ export class CalendarioService implements CalendarioServiceContract {
       quantidadeEspacos: gerada.ocorrencias.length,
       quantidadeAtivos: ativos.length,
       quantidadeFolgas: gerada.ocorrencias.length - ativos.length,
-      totalHoras: arredondar(ativos.reduce(
-        (total, item) => total + (new Date(item.fim).getTime() - new Date(item.inicio).getTime()) / 3_600_000,
-        0,
-      )),
+      totalHoras: arredondar(
+        ativos.reduce(
+          (total, item) =>
+            total + (new Date(item.fim).getTime() - new Date(item.inicio).getTime()) / 3_600_000,
+          0,
+        ),
+      ),
       valorPrevisto: arredondar(ativos.reduce((total, item) => total + item.valor_estimado, 0)),
       escalasImpactadas,
       quantidadePlantoesImpactados,
@@ -644,7 +708,12 @@ export class CalendarioService implements CalendarioServiceContract {
     garantirFamilia(usuario);
     const previa = await this.previsualizarEscala(usuario, accessToken, pacienteId, input);
     if (previa.acao === 'bloqueada') {
-      throw new AppError(ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA, previa.mensagem ?? 'Escala incompatível.', 409, previa);
+      throw new AppError(
+        ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
+        previa.mensagem ?? 'Escala incompatível.',
+        409,
+        previa,
+      );
     }
     if (!previa.podeConfirmar) {
       throw new AppError(
@@ -656,7 +725,10 @@ export class CalendarioService implements CalendarioServiceContract {
     }
     const idsEsperados = previa.escalasImpactadas.map((escala) => escala.id).sort();
     const idsConfirmados = [...input.escalasSubstituir].sort();
-    if (previa.acao === 'substituir_por_24h' && JSON.stringify(idsEsperados) !== JSON.stringify(idsConfirmados)) {
+    if (
+      previa.acao === 'substituir_por_24h' &&
+      JSON.stringify(idsEsperados) !== JSON.stringify(idsConfirmados)
+    ) {
       throw new AppError(
         ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
         'Confirme explicitamente as escalas apresentadas na prévia antes de ativar a cobertura 24 horas.',
@@ -664,7 +736,10 @@ export class CalendarioService implements CalendarioServiceContract {
         previa,
       );
     }
-    if (previa.acao === 'combinar_12x36' && input.combinarComEscalaId !== previa.escalaComplementarId) {
+    if (
+      previa.acao === 'combinar_12x36' &&
+      input.combinarComEscalaId !== previa.escalaComplementarId
+    ) {
       throw new AppError(
         ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
         'Confirme a combinação das duas alternâncias 12x36.',
@@ -734,12 +809,7 @@ export class CalendarioService implements CalendarioServiceContract {
     });
   }
 
-  async buscarEscala(
-    usuario: Usuario,
-    accessToken: string,
-    pacienteId: string,
-    escalaId: string,
-  ) {
+  async buscarEscala(usuario: Usuario, accessToken: string, pacienteId: string, escalaId: string) {
     garantirFamilia(usuario);
     const client = supabaseAuth(accessToken);
     const [escalaResult, quantidadeResult] = await Promise.all([
@@ -879,6 +949,23 @@ export class CalendarioService implements CalendarioServiceContract {
     });
   }
 
+  async atualizarHorario(
+    usuario: Usuario,
+    accessToken: string,
+    espacoId: string,
+    input: AtualizarHorarioEspacoBody,
+  ) {
+    garantirFamilia(usuario);
+    const { data, error } = await supabaseAuth(accessToken).rpc('editar_horario_espaco_escala', {
+      p_espaco_id: espacoId,
+      p_inicio: input.inicio,
+      p_fim: input.fim,
+    });
+    if (error || typeof data !== 'string')
+      throw error ? mapearErroAcao(error.message) : dadosIndisponiveis();
+    return { id: data };
+  }
+
   // O calendario concilia plano de cobertura, contratos, profissionais e pagamentos.
   // eslint-disable-next-line complexity
   async buscar(usuario: Usuario, accessToken: string, pacienteId: string, query: CalendarioQuery) {
@@ -935,45 +1022,60 @@ export class CalendarioService implements CalendarioServiceContract {
 
     const rows = plantoesResult.data ?? [];
     const plantaoIds = rows.map((item) => item.id);
+    const espacoIds = (espacosResult.data ?? []).map((item) => item.id);
     const profissionalIds = [
       ...new Set(rows.flatMap((item) => (item.profissional_id ? [item.profissional_id] : []))),
     ];
-    const [pagamentosResult, profissionaisResult, favoritosResult, historicoResult] =
-      await Promise.all([
-        plantaoIds.length
-          ? client
-              .from('pagamentos')
-              .select('plantao_id,status,valor_bruto')
-              .in('plantao_id', plantaoIds)
-              .returns<PagamentoCalendarioRow[]>()
-          : Promise.resolve({ data: [] as PagamentoCalendarioRow[], error: null }),
-        profissionalIds.length
-          ? client.rpc('listar_profissionais_publicos', { p_experiencia: null })
-          : Promise.resolve({ data: [] as ProfissionalCalendarioRow[], error: null }),
-        profissionalIds.length
-          ? client
-              .from('favoritos')
-              .select('profissional_id')
-              .eq('familia_id', usuario.id)
-              .in('profissional_id', profissionalIds)
-              .returns<Array<{ profissional_id: string }>>()
-          : Promise.resolve({ data: [] as Array<{ profissional_id: string }>, error: null }),
-        profissionalIds.length
-          ? client
-              .from('plantoes')
-              .select('profissional_id')
-              .eq('paciente_id', pacienteId)
-              .eq('status', 'finalizado')
-              .in('profissional_id', profissionalIds)
-              .is('deletado_em', null)
-              .returns<Array<{ profissional_id: string }>>()
-          : Promise.resolve({ data: [] as Array<{ profissional_id: string }>, error: null }),
-      ]);
+    const [
+      pagamentosResult,
+      profissionaisResult,
+      favoritosResult,
+      historicoResult,
+      familiaresResult,
+    ] = await Promise.all([
+      plantaoIds.length
+        ? client
+            .from('pagamentos')
+            .select('plantao_id,status,valor_bruto')
+            .in('plantao_id', plantaoIds)
+            .returns<PagamentoCalendarioRow[]>()
+        : Promise.resolve({ data: [] as PagamentoCalendarioRow[], error: null }),
+      profissionalIds.length
+        ? client.rpc('listar_profissionais_publicos', { p_experiencia: null })
+        : Promise.resolve({ data: [] as ProfissionalCalendarioRow[], error: null }),
+      profissionalIds.length
+        ? client
+            .from('favoritos')
+            .select('profissional_id')
+            .eq('familia_id', usuario.id)
+            .in('profissional_id', profissionalIds)
+            .returns<Array<{ profissional_id: string }>>()
+        : Promise.resolve({ data: [] as Array<{ profissional_id: string }>, error: null }),
+      profissionalIds.length
+        ? client
+            .from('plantoes')
+            .select('profissional_id')
+            .eq('paciente_id', pacienteId)
+            .eq('status', 'finalizado')
+            .in('profissional_id', profissionalIds)
+            .is('deletado_em', null)
+            .returns<Array<{ profissional_id: string }>>()
+        : Promise.resolve({ data: [] as Array<{ profissional_id: string }>, error: null }),
+      espacoIds.length
+        ? client
+            .from('coberturas_familiares_espaco')
+            .select('espaco_id,nome,vinculo,telefone')
+            .in('espaco_id', espacoIds)
+            .eq('ativo', true)
+            .returns<CoberturaFamiliarRow[]>()
+        : Promise.resolve({ data: [] as CoberturaFamiliarRow[], error: null }),
+    ]);
     if (
       pagamentosResult.error ||
       profissionaisResult.error ||
       favoritosResult.error ||
-      historicoResult.error
+      historicoResult.error ||
+      familiaresResult.error
     ) {
       throw dadosIndisponiveis();
     }
@@ -988,6 +1090,13 @@ export class CalendarioService implements CalendarioServiceContract {
     );
     const favoritos = new Set((favoritosResult.data ?? []).map((item) => item.profissional_id));
     const historico = new Set((historicoResult.data ?? []).map((item) => item.profissional_id));
+    const familiaresPorEspaco = new Map<string, CoberturaFamiliarRow[]>();
+    for (const familiar of familiaresResult.data ?? []) {
+      familiaresPorEspaco.set(familiar.espaco_id, [
+        ...(familiaresPorEspaco.get(familiar.espaco_id) ?? []),
+        familiar,
+      ]);
+    }
 
     const plantoes = rows.map((row) => {
       const pagamento = pagamentos.get(row.id);
@@ -1009,34 +1118,52 @@ export class CalendarioService implements CalendarioServiceContract {
         },
       });
     });
-    const plantoesPorEspaco = new Map(
-      rows
-        .filter((row) => row.espaco_escala_id && !STATUS_TERMINAIS_SEM_PROJECAO.has(row.status))
-        .map((row) => [row.espaco_escala_id!, plantoes.find((plantao) => plantao.id === row.id)!]),
-    );
+    const plantoesPorEspaco = new Map<string, PlantaoCalendario[]>();
+    for (const row of rows) {
+      if (!row.espaco_escala_id || STATUS_TERMINAIS_SEM_PROJECAO.has(row.status)) continue;
+      const plantao = plantoes.find((item) => item.id === row.id)!;
+      plantoesPorEspaco.set(row.espaco_escala_id, [
+        ...(plantoesPorEspaco.get(row.espaco_escala_id) ?? []),
+        plantao,
+      ]);
+    }
 
     // O estado final concilia slot, familiar, contrato e financeiro.
     // eslint-disable-next-line complexity
     const espacosPlanejados = (espacosResult.data ?? []).map((row) => {
-      const plantao = plantoesPorEspaco.get(row.id);
+      const plantoesDoEspaco = plantoesPorEspaco.get(row.id) ?? [];
+      const plantao =
+        plantoesDoEspaco.find((item) => item.status === 'em_andamento') ??
+        plantoesDoEspaco.find((item) => item.status === 'agendado') ??
+        plantoesDoEspaco.find((item) => item.status === 'finalizado') ??
+        plantoesDoEspaco[0];
       const visual = statusDoEspaco(plantao);
-      const familiar =
-        row.status === 'familiar' &&
-        row.familiar_nome &&
-        row.familiar_vinculo &&
-        row.familiar_telefone
+      const familiaresEntidade = (familiaresPorEspaco.get(row.id) ?? []).map((item) => ({
+        nome: item.nome,
+        vinculo: item.vinculo,
+        telefone: item.telefone,
+      }));
+      const familiarLegado =
+        row.familiar_nome && row.familiar_vinculo && row.familiar_telefone
           ? {
               nome: row.familiar_nome,
               vinculo: row.familiar_vinculo,
               telefone: row.familiar_telefone,
             }
           : null;
+      const familiares =
+        familiaresEntidade.length > 0 ? familiaresEntidade : familiarLegado ? [familiarLegado] : [];
+      const familiar = familiares[0] ?? null;
+      const profissionais = plantoesDoEspaco.flatMap((item) =>
+        item.profissional ? [item.profissional] : [],
+      );
+      const valorExterno = plantoesDoEspaco.reduce((total, item) => total + item.valorBruto, 0);
       const status =
         row.status === 'folga_escala'
           ? 'folga_escala'
           : row.status === 'desativado'
             ? 'desativado'
-            : familiar
+            : profissionais.length === 0 && familiar
               ? 'familiar'
               : visual.status;
       return EspacoEscalaCalendarioSchema.parse({
@@ -1049,26 +1176,39 @@ export class CalendarioService implements CalendarioServiceContract {
         tipoTurno: row.tipo_turno,
         status,
         plantaoId: plantao?.id ?? null,
+        plantaoIds: plantoesDoEspaco.map((item) => item.id),
         profissional: plantao?.profissional ?? null,
+        profissionais,
         familiar,
+        familiares,
         observacao: row.observacao,
         motivoDesativacao: row.motivo_desativacao,
         pendencia:
           status === 'folga_escala'
             ? 'Folga da escala 12x36'
             : status === 'desativado'
-            ? row.motivo_desativacao
-            : status === 'familiar'
-              ? null
-              : visual.pendencia,
-        coberturaPendente: status === 'vago' || status === 'aguardando_confirmacao',
+              ? row.motivo_desativacao
+              : status === 'familiar'
+                ? null
+                : visual.pendencia,
+        coberturaPendente:
+          familiares.length === 0 && (status === 'vago' || status === 'aguardando_confirmacao'),
         motivoPendencia:
-          status === 'vago' || status === 'aguardando_confirmacao' ? visual.pendencia : null,
+          familiares.length === 0 && (status === 'vago' || status === 'aguardando_confirmacao')
+            ? visual.pendencia
+            : null,
         valorPrevisto:
-          status === 'desativado' || status === 'folga_escala' || status === 'familiar'
+          status === 'desativado' || status === 'folga_escala' || profissionais.length === 0
             ? 0
-            : (plantao?.valorBruto ?? Number(row.valor_estimado)),
-        financeiro: plantao?.financeiro ?? { status: 'nao_gerado', valor: 0 },
+            : valorExterno || Number(row.valor_estimado),
+        financeiro: plantao
+          ? {
+              status: plantoesDoEspaco.some((item) => item.financeiro.status === 'pendente')
+                ? 'pendente'
+                : plantao.financeiro.status,
+              valor: plantoesDoEspaco.reduce((total, item) => total + item.financeiro.valor, 0),
+            }
+          : { status: 'nao_gerado', valor: 0 },
       });
     });
     const espacosAvulsos = rows
@@ -1086,13 +1226,15 @@ export class CalendarioService implements CalendarioServiceContract {
           tipoTurno: 'avulso',
           status: visual.status,
           plantaoId: row.id,
+          plantaoIds: [row.id],
           profissional: plantao.profissional,
+          profissionais: plantao.profissional ? [plantao.profissional] : [],
           familiar: null,
+          familiares: [],
           observacao: '',
           motivoDesativacao: null,
           pendencia: visual.pendencia,
-          coberturaPendente:
-            visual.status === 'vago' || visual.status === 'aguardando_confirmacao',
+          coberturaPendente: visual.status === 'vago' || visual.status === 'aguardando_confirmacao',
           motivoPendencia: visual.pendencia,
           valorPrevisto: plantao.valorBruto,
           financeiro: plantao.financeiro,
@@ -1133,7 +1275,7 @@ export class CalendarioService implements CalendarioServiceContract {
       escalas,
       espacos,
       plantoes,
-      resumo: agregarResumoEspacos(espacos),
+      resumo: agregarResumoEspacos(espacos, plantoes),
       coberturaPlanejadaDisponivel: true,
     });
   }

@@ -70,6 +70,7 @@ function serviceMock(): CalendarioServiceContract {
     desativar: vi.fn(),
     reativar: vi.fn(),
     atualizarObservacao: vi.fn(),
+    atualizarHorario: vi.fn(),
   } as unknown as CalendarioServiceContract;
 }
 
@@ -179,5 +180,24 @@ describe('rotas do calendario', () => {
       escalaId,
       expect.objectContaining({ dataInicio: '2026-08-01' }),
     );
+  });
+
+  it('edita somente o horario do espaco selecionado', async () => {
+    const service = serviceMock();
+    const espacoId = 'e35ff533-2334-4a36-8bbe-f156c00155d7';
+    vi.mocked(service.atualizarHorario).mockResolvedValue({ id: espacoId });
+
+    const result = await request(app(service))
+      .patch(`/api/v1/calendario/espacos/${espacoId}/horario`)
+      .send({
+        inicio: '2026-08-05T08:00:00-03:00',
+        fim: '2026-08-05T20:00:00-03:00',
+      });
+
+    expect(result.status, JSON.stringify(result.body)).toBe(200);
+    expect(service.atualizarHorario).toHaveBeenCalledWith(familia, 'token-familia', espacoId, {
+      inicio: '2026-08-05T08:00:00-03:00',
+      fim: '2026-08-05T20:00:00-03:00',
+    });
   });
 });

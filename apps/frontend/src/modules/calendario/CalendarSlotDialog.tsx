@@ -1,7 +1,15 @@
 /* eslint-disable max-lines */
 import type { EspacoEscalaCalendario } from '@quero-cuidar/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ban, BriefcaseBusiness, MessageSquareText, UserRound, X } from 'lucide-react';
+import {
+  Ban,
+  BriefcaseBusiness,
+  Clock3,
+  MessageSquareText,
+  UserRound,
+  UsersRound,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -11,6 +19,7 @@ import { useModalFocus } from '@/components/ui/use-modal-focus';
 import { getApiErrorMessage } from '@/lib/auth-api';
 import {
   atualizarObservacaoEspaco,
+  atualizarHorarioEspaco,
   desativarEspaco,
   escalarFamiliar,
   reativarEspaco,
@@ -57,10 +66,14 @@ export function CalendarSlotDialog({
 }) {
   const queryClient = useQueryClient();
   const dialogRef = useModalFocus(onClose);
-  const [modo, setModo] = useState<'acoes' | 'familiar' | 'desativar'>('acoes');
+  const [modo, setModo] = useState<'acoes' | 'familiar' | 'desativar' | 'horario'>('acoes');
   const [familiar, setFamiliar] = useState({ nome: '', vinculo: '', telefone: '', observacao: '' });
   const [motivo, setMotivo] = useState('');
   const [observacao, setObservacao] = useState(espaco.observacao);
+  const [horario, setHorario] = useState({
+    inicio: dataHoraLocal(espaco.inicio),
+    fim: dataHoraLocal(espaco.fim),
+  });
   const concluir = async () => {
     await queryClient.invalidateQueries({ queryKey: ['calendario'] });
     onUpdated?.(espaco.id);
@@ -86,17 +99,31 @@ export function CalendarSlotDialog({
     mutationFn: () => atualizarObservacaoEspaco(espaco.id, { observacao }),
     onSuccess: concluir,
   });
+  const horarioMutation = useMutation({
+    mutationFn: () =>
+      atualizarHorarioEspaco(espaco.id, {
+        inicio: new Date(`${horario.inicio}:00-03:00`).toISOString(),
+        fim: new Date(`${horario.fim}:00-03:00`).toISOString(),
+      }),
+    onSuccess: concluir,
+  });
   const mutationError =
     familiarMutation.error ??
     removerFamiliarMutation.error ??
     desativarMutation.error ??
     reativarMutation.error ??
-    observacaoMutation.error;
+    observacaoMutation.error ??
+    horarioMutation.error;
   const error = mutationError
     ? getApiErrorMessage(mutationError, 'Não foi possível atualizar este espaço.')
     : '';
-  const possuiContrato = Boolean(espaco.plantaoId);
-  const podePreencher = espaco.status === 'vago' && espaco.escalaId && !possuiContrato;
+  const plantaoIds = espaco.plantaoIds ?? (espaco.plantaoId ? [espaco.plantaoId] : []);
+  const profissionais = espaco.profissionais ?? (espaco.profissional ? [espaco.profissional] : []);
+  const familiares = espaco.familiares ?? (espaco.familiar ? [espaco.familiar] : []);
+  const possuiContrato = plantaoIds.length > 0;
+  const possuiConfirmado = ['confirmado', 'em_andamento', 'finalizado'].includes(espaco.status);
+  const ativo = espaco.status !== 'desativado' && espaco.status !== 'folga_escala';
+  const podePublicar = ativo && espaco.escalaId && !possuiContrato;
 
   return createPortal(
     <div
@@ -135,23 +162,27 @@ export function CalendarSlotDialog({
                 ? 'Ninguém — dia inativo'
                 : espaco.status === 'desativado'
                   ? 'Ninguém — horário desativado'
-                  : (espaco.profissional?.nome ??
-                    espaco.familiar?.nome ??
-                    'Ninguém — plantão vago')}
+                  : [
+                      ...profissionais.map((item) => item.nome),
+                      ...familiares.map((item) => item.nome),
+                    ].join(', ') || 'Ninguém — plantão vago'}
             </dd>
           </div>
           <div>
             <dt className="text-text-muted">Categoria</dt>
             <dd className="mt-1 font-medium">
-              {espaco.familiar
-                ? `Familiar · ${espaco.familiar.vinculo}`
-                : (espaco.profissional?.categoria ?? 'A definir')}
+              {[
+                ...profissionais.map((item) => item.categoria),
+                ...familiares.map((item) => `Familiar · ${item.vinculo}`),
+              ].join(', ') || 'A definir'}
             </dd>
           </div>
           <div>
             <dt className="text-text-muted">Projeção externa</dt>
             <dd className="mt-1 font-medium">
-              {espaco.status === 'familiar' ? 'Sem cobrança' : formatarMoeda(espaco.valorPrevisto)}
+              {profissionais.length === 0
+                ? 'Sem cobrança externa'
+                : formatarMoeda(espaco.valorPrevisto)}
             </dd>
           </div>
           <div>
@@ -164,55 +195,83 @@ export function CalendarSlotDialog({
 
         {modo === 'acoes' && (
           <div className="mt-5 grid gap-5">
-            {podePreencher && (
+            {ativo && espaco.escalaId && (
               <section className="grid gap-3">
                 <div>
-                  <h3 className="font-semibold">Preencher plantão</h3>
+                  <h3 className="font-semibold">Adicionar cobertura</h3>
                   <p className="mt-1 text-sm text-text-muted">
-                    Escolha como este horário será coberto.
+                    Um único bloco pode reunir mais de um profissional e também familiares.
                   </p>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Button asChild>
                     <Link to={urlEscalar(espaco, 'convite_direto')}>
-                      <BriefcaseBusiness aria-hidden="true" className="size-4" /> Escalar
+                      <BriefcaseBusiness aria-hidden="true" className="size-4" /> Adicionar
                       profissional
                     </Link>
                   </Button>
-                  <Button asChild variant="outline">
-                    <Link to={urlEscalar(espaco, 'demanda_aberta')}>Publicar oportunidade</Link>
-                  </Button>
+                  {podePublicar && (
+                    <Button asChild variant="outline">
+                      <Link to={urlEscalar(espaco, 'demanda_aberta')}>Publicar oportunidade</Link>
+                    </Button>
+                  )}
                   <Button variant="outline" type="button" onClick={() => setModo('familiar')}>
-                    <UserRound aria-hidden="true" className="size-4" /> Escalar familiar
-                  </Button>
-                  <Button variant="ghost" type="button" onClick={() => setModo('desativar')}>
-                    <Ban aria-hidden="true" className="size-4" /> Desativar horário
+                    <UserRound aria-hidden="true" className="size-4" /> Adicionar familiar
                   </Button>
                 </div>
               </section>
             )}
-            {espaco.plantaoId && (
-              <section className="grid gap-2">
-                <p className="text-sm text-text-muted">
-                  Este espaço possui um plantão profissional associado.
-                </p>
-                <Button asChild variant="outline">
-                  <Link to={`/plantoes/${espaco.plantaoId}`}>
-                    Abrir detalhes e regras contratuais
-                  </Link>
-                </Button>
+            {ativo && espaco.escalaId && (
+              <section className="grid gap-2 border-t border-border pt-5">
+                <h3 className="font-semibold">Editar este plantão</h3>
+                {!possuiConfirmado ? (
+                  <Button variant="outline" type="button" onClick={() => setModo('horario')}>
+                    <Clock3 aria-hidden="true" className="size-4" /> Editar horário
+                  </Button>
+                ) : (
+                  <p className="text-sm text-text-muted">
+                    Para alterar o horário confirmado, abra o contrato e use o reagendamento.
+                  </p>
+                )}
+                {!possuiConfirmado && (
+                  <Button variant="ghost" type="button" onClick={() => setModo('desativar')}>
+                    <Ban aria-hidden="true" className="size-4" /> Cancelar ou desativar este plantão
+                  </Button>
+                )}
               </section>
             )}
-            {espaco.status === 'familiar' && (
+            {possuiContrato && (
               <section className="grid gap-2">
-                <p className="text-sm text-text-muted">Telefone: {espaco.familiar?.telefone}</p>
+                <p className="text-sm text-text-muted">
+                  {plantaoIds.length} contratação(ões) profissional(is) neste mesmo bloco.
+                </p>
+                {plantaoIds.map((plantaoId, index) => (
+                  <Button asChild key={plantaoId} variant="outline">
+                    <Link to={`/plantoes/${plantaoId}`}>
+                      Abrir contrato {index + 1} · reagendar ou cancelar
+                    </Link>
+                  </Button>
+                ))}
+              </section>
+            )}
+            {familiares.length > 0 && (
+              <section className="grid gap-2">
+                <p className="flex items-center gap-2 text-sm font-medium">
+                  <UsersRound aria-hidden="true" className="size-4" /> {familiares.length}{' '}
+                  familiar(es)
+                </p>
+                {familiares.map((item) => (
+                  <p className="text-sm text-text-muted" key={`${item.nome}-${item.telefone}`}>
+                    {item.nome} · {item.vinculo} · {item.telefone}
+                  </p>
+                ))}
                 <Button
                   disabled={removerFamiliarMutation.isPending}
                   variant="outline"
                   type="button"
                   onClick={() => removerFamiliarMutation.mutate()}
                 >
-                  Remover familiar e deixar vago
+                  Remover familiares deste plantão
                 </Button>
               </section>
             )}
@@ -230,14 +289,6 @@ export function CalendarSlotDialog({
                 </Button>
               </section>
             )}
-            {espaco.escalaId &&
-              espaco.status !== 'desativado' &&
-              !podePreencher &&
-              !possuiContrato && (
-                <Button variant="ghost" type="button" onClick={() => setModo('desativar')}>
-                  <Ban aria-hidden="true" className="size-4" /> Desativar este plantão
-                </Button>
-              )}
             {espaco.escalaId && (
               <form
                 className="grid gap-3 border-t border-border pt-5"
@@ -276,7 +327,7 @@ export function CalendarSlotDialog({
             }}
           >
             <div>
-              <h3 className="font-semibold">Escalar familiar</h3>
+              <h3 className="font-semibold">Adicionar familiar</h3>
               <p className="mt-1 text-sm text-text-muted">
                 Não gera cobrança, pagamento, split ou repasse.
               </p>
@@ -325,7 +376,7 @@ export function CalendarSlotDialog({
               />
             </label>
             <div className="flex gap-2">
-              <Button disabled={familiarMutation.isPending}>Confirmar familiar</Button>
+              <Button disabled={familiarMutation.isPending}>Adicionar familiar</Button>
               <Button variant="ghost" type="button" onClick={() => setModo('acoes')}>
                 Voltar
               </Button>
@@ -362,6 +413,50 @@ export function CalendarSlotDialog({
               <Button disabled={desativarMutation.isPending} variant="danger">
                 Desativar plantão
               </Button>
+              <Button variant="ghost" type="button" onClick={() => setModo('acoes')}>
+                Voltar
+              </Button>
+            </div>
+          </form>
+        )}
+        {modo === 'horario' && (
+          <form
+            className="mt-5 grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              horarioMutation.mutate();
+            }}
+          >
+            <div>
+              <h3 className="font-semibold">Editar somente este horário</h3>
+              <p className="mt-1 text-sm text-text-muted">
+                Os demais plantões da escala permanecem iguais.
+              </p>
+            </div>
+            <label className="grid gap-2">
+              <span className="text-sm font-medium">Início</span>
+              <input
+                className="min-h-11 rounded-md border border-border bg-bg px-3"
+                required
+                type="datetime-local"
+                value={horario.inicio}
+                onChange={(event) =>
+                  setHorario((atual) => ({ ...atual, inicio: event.target.value }))
+                }
+              />
+            </label>
+            <label className="grid gap-2">
+              <span className="text-sm font-medium">Fim</span>
+              <input
+                className="min-h-11 rounded-md border border-border bg-bg px-3"
+                required
+                type="datetime-local"
+                value={horario.fim}
+                onChange={(event) => setHorario((atual) => ({ ...atual, fim: event.target.value }))}
+              />
+            </label>
+            <div className="flex gap-2">
+              <Button disabled={horarioMutation.isPending}>Salvar novo horário</Button>
               <Button variant="ghost" type="button" onClick={() => setModo('acoes')}>
                 Voltar
               </Button>

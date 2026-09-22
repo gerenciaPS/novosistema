@@ -1,5 +1,6 @@
 import type {
   AtualizarObservacaoEspacoBody,
+  AtualizarHorarioEspacoBody,
   CalendarioAssistencia,
   CalendarioQuery,
   CriarEscalaAssistenciaBody,
@@ -75,5 +76,11 @@ export interface CalendarioServiceContract {
     accessToken: string,
     espacoId: string,
     input: AtualizarObservacaoEspacoBody,
+  ) => Promise<{ id: string }>;
+  atualizarHorario: (
+    usuario: Usuario,
+    accessToken: string,
+    espacoId: string,
+    input: AtualizarHorarioEspacoBody,
   ) => Promise<{ id: string }>;
 }

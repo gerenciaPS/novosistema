@@ -199,7 +199,7 @@ export function EscalaFormPage() {
     if (
       escalaId &&
       !window.confirm(
-        `Editar esta escala substituirá ${escalaQuery.data?.quantidadeEspacos ?? 0} blocos atuais pela nova sequência. Plantões profissionais associados impedem a alteração até o cancelamento contratual. Deseja continuar?`,
+        `Editar esta escala atualizará os blocos futuros da sequência. Plantões já concluídos serão preservados; vagas e convites pendentes poderão ser substituídos. Somente profissionais confirmados impedem a alteração direta. Deseja continuar?`,
       )
     ) {
       return;

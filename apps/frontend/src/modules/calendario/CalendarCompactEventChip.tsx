@@ -6,6 +6,7 @@ import {
   Clock3,
   MessageSquareText,
   Moon,
+  Pencil,
   Square,
   SquareCheckBig,
   Sun,
@@ -37,8 +38,14 @@ function nomeResumido(nome: string) {
 }
 
 function statusResumido(espaco: EspacoEscalaCalendario) {
-  const pessoa = espaco.profissional?.nome ?? espaco.familiar?.nome;
-  if (pessoa) return nomeResumido(pessoa);
+  const pessoas = [
+    ...(espaco.profissionais ?? (espaco.profissional ? [espaco.profissional] : [])).map(
+      (item) => item.nome,
+    ),
+    ...(espaco.familiares ?? (espaco.familiar ? [espaco.familiar] : [])).map((item) => item.nome),
+  ];
+  if (pessoas.length > 1) return `${pessoas.length} pessoas`;
+  if (pessoas[0]) return nomeResumido(pessoas[0]);
   const resumos: Partial<Record<EspacoEscalaCalendario['status'], string>> = {
     aguardando_confirmacao: 'Aguard. confirmação',
     desativado: 'Desativ.',
@@ -84,8 +91,7 @@ export function CalendarCompactEventChip({
           'relative flex min-h-11 w-full min-w-0 flex-col justify-center gap-0.5 rounded-md border px-1.5 py-1 pr-6 text-left shadow-sm transition hover:brightness-95 focus-visible:outline-primary',
           tipoTurnoClass[espaco.tipoTurno],
           espaco.status === 'familiar' && 'border-violet-500 bg-violet-500/20 text-text',
-          espaco.status === 'desativado' &&
-            'border-border bg-surface opacity-60 line-through',
+          espaco.status === 'desativado' && 'border-border bg-surface opacity-60 line-through',
           folgaEscala &&
             'cursor-not-allowed border-border bg-surface text-text-muted opacity-70 hover:brightness-100',
           espaco.coberturaPendente && 'border-danger ring-2 ring-danger/70',
@@ -131,6 +137,19 @@ export function CalendarCompactEventChip({
           </span>
         </span>
       </button>
+      {!folgaEscala && (
+        <button
+          aria-label="Editar plantão"
+          className="absolute bottom-1 right-1 z-20 hidden items-center gap-0.5 rounded bg-bg-elevated px-1 py-0.5 text-[0.58rem] font-semibold text-primary group-hover:flex group-focus-within:flex"
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(espaco);
+          }}
+        >
+          <Pencil aria-hidden="true" className="size-2.5" /> Editar
+        </button>
+      )}
       {!folgaEscala && onToggleSelection && (
         <button
           aria-label={selecionado ? 'Remover bloco da seleção' : 'Selecionar bloco para somar'}

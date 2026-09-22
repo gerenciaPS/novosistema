@@ -1,5 +1,6 @@
 import {
   AtualizarObservacaoEspacoBodySchema,
+  AtualizarHorarioEspacoBodySchema,
   CalendarioQuerySchema,
   CriarEscalaAssistenciaBodySchema,
   DesativarEspacoBodySchema,
@@ -169,6 +170,20 @@ export function createCalendarioRoutes(
         res.locals.usuario as Usuario,
         res.locals.accessToken as string,
         espacoId,
+      );
+      res.json({ data });
+    }),
+  );
+  router.patch(
+    '/calendario/espacos/:espacoId/horario',
+    asyncRoute(async (req, res) => {
+      const { espacoId } = EspacoEscalaIdParamSchema.parse(req.params);
+      const input = AtualizarHorarioEspacoBodySchema.parse(req.body);
+      const data = await service.atualizarHorario(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        espacoId,
+        input,
       );
       res.json({ data });
     }),

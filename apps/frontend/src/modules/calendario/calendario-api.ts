@@ -1,5 +1,6 @@
 import type {
   AtualizarObservacaoEspacoBody,
+  AtualizarHorarioEspacoBody,
   CalendarioAssistencia,
   CriarEscalaAssistenciaBody,
   DesativarEspacoBody,
@@ -30,9 +31,7 @@ export async function buscarPreferenciaValoresCalendario() {
   return data.data;
 }
 
-export async function atualizarPreferenciaValoresCalendario(
-  input: PreferenciaValoresCalendario,
-) {
+export async function atualizarPreferenciaValoresCalendario(input: PreferenciaValoresCalendario) {
   const { data } = await api.patch<{ data: PreferenciaValoresCalendario }>(
     '/calendario/preferencias',
     input,
@@ -117,6 +116,14 @@ export async function atualizarObservacaoEspaco(
 ) {
   const { data } = await api.patch<{ data: { id: string } }>(
     `/calendario/espacos/${espacoId}/observacao`,
+    input,
+  );
+  return data.data;
+}
+
+export async function atualizarHorarioEspaco(espacoId: string, input: AtualizarHorarioEspacoBody) {
+  const { data } = await api.patch<{ data: { id: string } }>(
+    `/calendario/espacos/${espacoId}/horario`,
     input,
   );
   return data.data;

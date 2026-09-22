@@ -141,6 +141,22 @@ export const AtualizarObservacaoEspacoBodySchema = z.object({
   observacao: z.string().trim().max(1000),
 });
 
+export const AtualizarHorarioEspacoBodySchema = z
+  .object({
+    inicio: DateTimeSchema,
+    fim: DateTimeSchema,
+  })
+  .superRefine((value, context) => {
+    const duracao = (new Date(value.fim).getTime() - new Date(value.inicio).getTime()) / 3_600_000;
+    if (duracao <= 0 || duracao > 24) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['fim'],
+        message: 'O plantão deve durar mais de 0h e no máximo 24h.',
+      });
+    }
+  });
+
 export const PreferenciaValoresCalendarioSchema = z.object({
   exibirValores: z.enum(['sempre', 'sob_demanda']),
 });
@@ -206,8 +222,11 @@ export const EspacoEscalaCalendarioSchema = z.object({
   tipoTurno: TipoTurnoEscalaSchema,
   status: StatusEspacoEscalaSchema,
   plantaoId: z.string().uuid().nullable(),
+  plantaoIds: z.array(z.string().uuid()).optional(),
   profissional: ProfissionalCalendarioSchema.nullable(),
+  profissionais: z.array(ProfissionalCalendarioSchema).optional(),
   familiar: FamiliarEscaladoSchema.nullable(),
+  familiares: z.array(FamiliarEscaladoSchema).optional(),
   observacao: z.string(),
   motivoDesativacao: z.string().nullable(),
   pendencia: z.string().nullable(),
@@ -300,6 +319,7 @@ export type CriarEscalaAssistenciaBody = z.output<typeof CriarEscalaAssistenciaB
 export type EscalarFamiliarBody = z.output<typeof EscalarFamiliarBodySchema>;
 export type DesativarEspacoBody = z.output<typeof DesativarEspacoBodySchema>;
 export type AtualizarObservacaoEspacoBody = z.output<typeof AtualizarObservacaoEspacoBodySchema>;
+export type AtualizarHorarioEspacoBody = z.output<typeof AtualizarHorarioEspacoBodySchema>;
 export type PreferenciaValoresCalendario = z.infer<typeof PreferenciaValoresCalendarioSchema>;
 export type EscalaAssistencia = z.infer<typeof EscalaAssistenciaSchema>;
 export type EspacoEscalaCalendario = z.infer<typeof EspacoEscalaCalendarioSchema>;

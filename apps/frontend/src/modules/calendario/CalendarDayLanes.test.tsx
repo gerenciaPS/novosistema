@@ -134,6 +134,7 @@ describe('CalendarDayLanes', () => {
     expect(screen.getByText('07-19')).toBeInTheDocument();
     expect(screen.getByText('Vago')).toBeInTheDocument();
     expect(screen.queryByText('Precisa de plantonista')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar plantão' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /07:00–19:00/ }));
     expect(onSelect).toHaveBeenCalledWith(vago);
   });
