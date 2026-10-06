@@ -1,5 +1,6 @@
 import type {
   CriarPlantaoBody,
+  DesistirPlantaoBody,
   InteressePlantao,
   ManifestarInteressePlantaoBody,
   NegociacaoPlantao,
@@ -17,6 +18,12 @@ export interface PlantoesServiceContract {
   listar: (usuario: Usuario, accessToken: string) => Promise<Plantao[]>;
   buscar: (usuario: Usuario, accessToken: string, plantaoId: string) => Promise<Plantao>;
   cancelar: (usuario: Usuario, accessToken: string, plantaoId: string) => Promise<Plantao>;
+  desistir: (
+    usuario: Usuario,
+    accessToken: string,
+    plantaoId: string,
+    input: DesistirPlantaoBody,
+  ) => Promise<Plantao>;
   convidar: (
     usuario: Usuario,
     accessToken: string,

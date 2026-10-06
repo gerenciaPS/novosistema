@@ -16,7 +16,7 @@ async function login(page: Page, email: string, password: string) {
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }
 
-test('administrador convida gestor e familia controla o vinculo', async ({ browser, page }) => {
+test('administrador convida gestor e familia controla o vinculo', async ({ browser, page }, testInfo) => {
   test.setTimeout(120_000);
   const admin = await createLocalTestUser('admin');
   const family = await createLocalTestUser('familia');
@@ -77,6 +77,15 @@ test('administrador convida gestor e familia controla o vinculo', async ({ brows
     await managerPage.goto('/gestao-escalas');
     await expect(managerPage.getByRole('heading', { name: 'Presença Saúde' })).toBeVisible();
     await expect(managerPage.getByLabel('Filtrar por Familia Busca E2E')).toBeVisible();
+
+    await managerPage.getByRole('button', { name: 'Exportar', exact: true }).click();
+    await expect(managerPage.getByRole('dialog', { name: 'Exportar escala' })).toBeVisible();
+    const pdfDownload = managerPage.waitForEvent('download');
+    await managerPage.getByRole('button', { name: 'Baixar PDF' }).click();
+    const pdf = await pdfDownload;
+    expect(pdf.suggestedFilename()).toMatch(/^escala-home-care-\d{4}-\d{2}-\d{2}\.pdf$/);
+    await pdf.saveAs(testInfo.outputPath('escala-home-care.pdf'));
+    await managerPage.getByRole('button', { name: 'Fechar exportação' }).click();
 
     familyContext = await browser.newContext({ baseURL: localFrontendOrigin });
     const familyPage = await familyContext.newPage();

@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { SolicitarUploadPerfilBody, UploadPerfilTicket } from '@quero-cuidar/shared';
 import fs from 'node:fs';
 import path from 'node:path';
+import { removeLocalTestUser } from './test-user-cleanup';
 
 export interface TestUser {
   id: string;
@@ -14,7 +15,7 @@ type LocalUserType = 'familia' | 'cuidador' | 'tecnico' | 'enfermeiro' | 'assist
 
 const localApiUrl = process.env.E2E_API_URL ?? 'http://localhost:3001/api/v1';
 const localApiLocation = new URL(localApiUrl);
-export const localFrontendOrigin = `${localApiLocation.protocol}//${localApiLocation.hostname}:5173`;
+export const localFrontendOrigin = `${localApiLocation.protocol}//${localApiLocation.hostname}:${process.env.E2E_FRONTEND_PORT ?? '5173'}`;
 
 function cpfDigit(value: string, initialWeight: number) {
   const total = [...value].reduce(
@@ -70,47 +71,7 @@ export function localTestServices() {
 }
 
 export async function removeLocalTestUserById(userId: string) {
-  const { client } = localTestServices();
-
-  const { data: plantoes, error: plantoesError } = await client
-    .from('plantoes')
-    .select('id')
-    .or(`familia_id.eq.${userId},profissional_id.eq.${userId},cancelado_por.eq.${userId}`);
-  if (plantoesError) throw plantoesError;
-
-  const plantaoIds = (plantoes ?? []).map(({ id }) => id as string);
-  if (plantaoIds.length) {
-    for (const table of ['avaliacoes', 'consumos_material', 'pagamentos'] as const) {
-      const { error } = await client.from(table).delete().in('plantao_id', plantaoIds);
-      if (error) throw error;
-    }
-    const { error: removePlantoesError } = await client
-      .from('plantoes')
-      .delete()
-      .in('id', plantaoIds);
-    if (removePlantoesError) throw removePlantoesError;
-  }
-
-  // A auditoria operacional é intencionalmente restritiva em produção. No banco local,
-  // removemos apenas eventos ligados ao usuário sintético depois das exclusões auditadas.
-  const { error: auditError } = await client
-    .from('escala_auditoria')
-    .delete()
-    .or(`familia_id.eq.${userId},profissional_id.eq.${userId},ator_id.eq.${userId}`);
-  if (auditError) throw auditError;
-
-  let lastError: unknown;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    try {
-      const { error: removeError } = await client.auth.admin.deleteUser(userId);
-      if (!removeError) return;
-      lastError = removeError;
-    } catch (error) {
-      lastError = error;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
-  }
-  throw lastError;
+  await removeLocalTestUser(localTestServices().client, userId);
 }
 
 export async function createLocalTestUser(tipo: LocalUserType): Promise<TestUser> {

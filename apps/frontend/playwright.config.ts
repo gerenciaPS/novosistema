@@ -7,7 +7,8 @@ const workspaceRoot = fileURLToPath(new URL('../..', import.meta.url));
 const apiUrl = process.env.E2E_API_URL ?? 'http://localhost:3001/api/v1';
 const apiLocation = new URL(apiUrl);
 const apiPort = apiLocation.port || '3000';
-const frontendUrl = `${apiLocation.protocol}//${apiLocation.hostname}:5173`;
+const frontendPort = process.env.E2E_FRONTEND_PORT ?? '5173';
+const frontendUrl = `${apiLocation.protocol}//${apiLocation.hostname}:${frontendPort}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -30,17 +31,17 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `PORT=${apiPort} pnpm --filter backend dev`,
+      command: `PORT=${apiPort} FRONTEND_URL=${frontendUrl} pnpm --filter backend dev`,
       cwd: workspaceRoot,
       url: `${apiUrl}/health`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
     {
-      command: `VITE_API_URL=${apiUrl} pnpm --filter frontend dev`,
+      command: `VITE_API_URL=${apiUrl} pnpm --filter frontend exec vite --host ${apiLocation.hostname} --port ${frontendPort} --strictPort`,
       cwd: workspaceRoot,
       url: `${frontendUrl}/login`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120_000,
     },
   ],

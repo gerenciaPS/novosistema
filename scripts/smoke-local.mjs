@@ -21,7 +21,12 @@ const env = readEnv('apps/backend/.env');
 const supabaseUrl = env.SUPABASE_URL;
 const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
 const anonKey = env.SUPABASE_ANON_KEY;
-const apiUrl = 'http://127.0.0.1:3000/api/v1';
+const apiUrl = process.env.SMOKE_API_URL ?? 'http://127.0.0.1:3000/api/v1';
+for (const url of [supabaseUrl, apiUrl]) {
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(new URL(url).hostname)) {
+    throw new Error('O smoke recusa executar fora do ambiente local.');
+  }
+}
 const suffix = String(Date.now());
 const email = `integracao.${suffix}@example.test`;
 const professionalEmail = `profissional.integracao.${suffix}@example.test`;
@@ -2409,77 +2414,56 @@ try {
     throw new Error('Paciente excluido permaneceu visivel.');
   }
   results.push('paciente_soft_delete_rls');
-  console.log(JSON.stringify({ ok: true, etapas: results }, null, 2));
 } finally {
+  const cleanupErrors = [];
+  async function cleanup(url, options) {
+    try {
+      await request(url, options, [200, 204]);
+    } catch (error) {
+      cleanupErrors.push(error);
+    }
+  }
+  const deleteOptions = { method: 'DELETE', headers: serviceHeaders };
   for (const { bucket, path } of mediaObjects) {
-    await fetch(`${supabaseUrl}/storage/v1/object/${bucket}`, {
-      method: 'DELETE',
-      headers: serviceHeaders,
+    await cleanup(`${supabaseUrl}/storage/v1/object/${bucket}`, {
+      ...deleteOptions,
       body: JSON.stringify({ prefixes: [path] }),
     });
   }
-  if (shiftId) {
-    for (const resource of ['avaliacoes', 'pagamentos']) {
-      await fetch(`${supabaseUrl}/rest/v1/${resource}?plantao_id=eq.${shiftId}`, {
-        method: 'DELETE',
-        headers: serviceHeaders,
-      });
+  for (const id of [shiftId, ...extraShiftIds].filter(Boolean)) {
+    for (const resource of [
+      'desistencias_profissional_plantao',
+      'avaliacoes',
+      'consumos_material',
+      'pagamentos',
+    ]) {
+      await cleanup(`${supabaseUrl}/rest/v1/${resource}?plantao_id=eq.${id}`, deleteOptions);
     }
-    await fetch(`${supabaseUrl}/rest/v1/plantoes?id=eq.${shiftId}`, {
-      method: 'DELETE',
-      headers: serviceHeaders,
-    });
-  }
-  for (const extraShiftId of extraShiftIds) {
-    await fetch(`${supabaseUrl}/rest/v1/plantoes?id=eq.${extraShiftId}`, {
-      method: 'DELETE',
-      headers: serviceHeaders,
-    });
+    await cleanup(`${supabaseUrl}/rest/v1/plantoes?id=eq.${id}`, deleteOptions);
   }
   if (patientId) {
-    await fetch(`${supabaseUrl}/rest/v1/pacientes?id=eq.${patientId}`, {
-      method: 'DELETE',
-      headers: serviceHeaders,
-    });
+    await cleanup(`${supabaseUrl}/rest/v1/pacientes?id=eq.${patientId}`, deleteOptions);
   }
   if (transferPatientId) {
-    await fetch(
+    await cleanup(
       `${supabaseUrl}/rest/v1/transferencias_paciente?paciente_id=eq.${transferPatientId}`,
-      {
-        method: 'DELETE',
-        headers: serviceHeaders,
-      },
+      deleteOptions,
     );
-    await fetch(`${supabaseUrl}/rest/v1/pacientes?id=eq.${transferPatientId}`, {
-      method: 'DELETE',
-      headers: serviceHeaders,
-    });
+    await cleanup(`${supabaseUrl}/rest/v1/pacientes?id=eq.${transferPatientId}`, deleteOptions);
   }
-  if (professionalId) {
-    const response = await fetch(`${supabaseUrl}/auth/v1/admin/users/${professionalId}`, {
-      method: 'DELETE',
-      headers: serviceHeaders,
-    });
-    if (!response.ok) {
-      console.error(`Falha ao remover profissional sintetico: ${response.status}`);
-    }
+  for (const id of [professionalId, userId, destinationUserId].filter(Boolean)) {
+    // Apenas os eventos das contas sintéticas desta execução, após as exclusões auditadas.
+    await cleanup(
+      `${supabaseUrl}/rest/v1/escala_auditoria?or=(familia_id.eq.${id},profissional_id.eq.${id},ator_id.eq.${id})`,
+      deleteOptions,
+    );
+    await cleanup(`${supabaseUrl}/auth/v1/admin/users/${id}`, deleteOptions);
   }
-  if (userId) {
-    const response = await fetch(`${supabaseUrl}/auth/v1/admin/users/${userId}`, {
-      method: 'DELETE',
-      headers: serviceHeaders,
-    });
-    if (!response.ok) {
-      console.error(`Falha ao remover usuario sintetico: ${response.status}`);
-    }
-  }
-  if (destinationUserId) {
-    const response = await fetch(`${supabaseUrl}/auth/v1/admin/users/${destinationUserId}`, {
-      method: 'DELETE',
-      headers: serviceHeaders,
-    });
-    if (!response.ok) {
-      console.error(`Falha ao remover familia destino sintetica: ${response.status}`);
-    }
+  if (cleanupErrors.length) {
+    throw new AggregateError(
+      cleanupErrors,
+      'A limpeza do smoke falhou. A execução não foi aprovada.',
+    );
   }
 }
+console.log(JSON.stringify({ ok: true, etapas: results }, null, 2));

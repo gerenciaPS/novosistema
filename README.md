@@ -16,11 +16,17 @@ ao terminar:
 
 ```bash
 pnpm exec supabase start
+pnpm exec supabase migration up --local
 pnpm --filter backend dev
 pnpm smoke:local
 ```
 
 Para a suíte completa de lint, tipos, testes e build, use `pnpm check`.
+
+Se a porta 3000 estiver ocupada por outro backend, inicie uma instância local com
+`PORT=3003 pnpm --filter backend start` e rode
+`SMOKE_API_URL=http://127.0.0.1:3003/api/v1 pnpm smoke:local`.
+O smoke recusa destinos fora de localhost e só informa sucesso após concluir a limpeza dos dados sintéticos.
 
 ---
 

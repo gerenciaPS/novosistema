@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Check, Save } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, FileCheck2, Save, UserRoundPen } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm, type FieldPath } from 'react-hook-form';
 
@@ -19,10 +19,11 @@ import {
 import { buscarCep, getPerfil, salvarPerfilProfissional } from './perfil-api';
 import {
   buildProfessionalInput,
+  professionalProfileToFormValues,
   professionalError,
   profissionalDefaults,
 } from './profissional-form';
-import { ProfessionalMediaFlow } from './ProfessionalMediaFlow';
+import { ProfessionalVerificationSection } from './ProfessionalVerificationSection';
 
 const steps: Array<{ title: string; fields: Array<FieldPath<ProfissionalFormValues>> }> = [
   { title: 'Atuacao profissional', fields: [] },
@@ -119,9 +120,19 @@ function queryError(isError: boolean, error: Error | null, fallback: string) {
   return isError ? getApiErrorMessage(error, fallback) : undefined;
 }
 
+function getProfessionalProfile(profile: Awaited<ReturnType<typeof getPerfil>> | undefined) {
+  return profile && 'pendencias' in profile ? profile : undefined;
+}
+
+function shouldShowVerification(complete: boolean, section: string) {
+  return !complete || section === 'verificacao';
+}
+
 export function PerfilProfissionalPage() {
   const [step, setStep] = useState(0);
+  const [section, setSection] = useState<'dados' | 'verificacao'>('dados');
   const [validationError, setValidationError] = useState<string>();
+  const [savedMessage, setSavedMessage] = useState('');
   const usuario = useAuthStore((state) => state.usuario)!;
   const form = useForm<ProfissionalFormValues>({ defaultValues: profissionalDefaults });
   const existingQuery = useQuery({ queryKey: ['perfil'], queryFn: getPerfil });
@@ -134,7 +145,18 @@ export function PerfilProfissionalPage() {
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });
-  const mutation = useMutation({ mutationFn: salvarPerfilProfissional });
+  const mutation = useMutation({
+    mutationFn: salvarPerfilProfissional,
+    onSuccess: (profile) => {
+      setSavedMessage('Dados profissionais atualizados com sucesso.');
+      if (!profile.perfilCompleto) setSection('verificacao');
+    },
+  });
+
+  useEffect(() => {
+    if (!existingQuery.data || !('pendencias' in existingQuery.data)) return;
+    form.reset(professionalProfileToFormValues(existingQuery.data));
+  }, [existingQuery.data, form]);
 
   useEffect(() => {
     if (!cepQuery.data) return;
@@ -159,7 +181,17 @@ export function PerfilProfissionalPage() {
   }, [form, profissaoAssistente]);
 
   const profile = mutation.data ?? existingQuery.data;
-  if (profile && 'pendencias' in profile) return <ProfessionalMediaFlow perfil={profile} />;
+  const professionalProfile = getProfessionalProfile(profile);
+  const showVerification =
+    professionalProfile && shouldShowVerification(professionalProfile.perfilCompleto, section);
+  if (showVerification) {
+    return (
+      <ProfessionalVerificationSection
+        perfil={professionalProfile}
+        onEdit={() => setSection('dados')}
+      />
+    );
+  }
 
   async function nextStep() {
     const current = steps[step];
@@ -216,11 +248,25 @@ export function PerfilProfissionalPage() {
             ? 'Cadastro da equipe multidisciplinar'
             : 'Cadastro de profissional do cuidado'}
         </p>
-        <h2 className="text-3xl font-semibold leading-tight">Complete seus dados</h2>
+        <h2 className="text-3xl font-semibold leading-tight">
+          {professionalProfile ? 'Editar dados profissionais' : 'Complete seus dados'}
+        </h2>
         <p className="text-text-muted">
           Etapa {step + 1} de {steps.length}: {steps[step]?.title}
         </p>
       </header>
+      {professionalProfile && (
+        <div className="flex flex-wrap gap-2 border-y border-border py-3">
+          <Button disabled>
+            <UserRoundPen aria-hidden="true" className="size-4" />
+            Dados profissionais
+          </Button>
+          <Button variant="outline" onClick={() => setSection('verificacao')}>
+            <FileCheck2 aria-hidden="true" className="size-4" />
+            Verificação e documentos
+          </Button>
+        </div>
+      )}
       <ol className="grid grid-cols-5 border-y border-border py-3" aria-label="Progresso">
         {steps.map((item, index) => (
           <li
@@ -253,6 +299,14 @@ export function PerfilProfissionalPage() {
             role="alert"
           >
             {operationError}
+          </p>
+        )}
+        {savedMessage && !operationError && (
+          <p
+            className="rounded-md border border-success/30 bg-success/10 p-3 text-sm text-success"
+            role="status"
+          >
+            {savedMessage}
           </p>
         )}
         <WizardFooter

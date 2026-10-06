@@ -12,6 +12,7 @@ import {
   ReagendamentoPlantaoSchema,
   SeriePlantaoSchema,
   type CriarPlantaoBody,
+  type DesistirPlantaoBody,
   type InteressePlantao,
   type ManifestarInteressePlantaoBody,
   type NegociacaoPlantao,
@@ -331,6 +332,19 @@ function mapPlantao(
   });
 }
 
+function pacienteNomeVisivel(
+  usuario: Usuario | undefined,
+  row: PlantaoRow,
+  pacienteNome: string | null,
+) {
+  if (!pacienteNome || !usuario) return pacienteNome;
+  const profissional = ['cuidador', 'tecnico', 'enfermeiro'].includes(usuario.tipo);
+  if (!profissional || row.profissional_id === usuario.id) return pacienteNome;
+  const partes = pacienteNome.trim().split(/\s+/);
+  if (partes.length < 2) return partes[0] ?? pacienteNome;
+  return `${partes[0]} ${partes.at(-1)?.charAt(0).toUpperCase()}.`;
+}
+
 function mapInteresse(row: InteresseRow, profissionalNome: string | null) {
   return InteressePlantaoSchema.parse({
     id: row.id,
@@ -488,10 +502,11 @@ export class PlantoesService implements PlantoesServiceContract {
   private async plantaoMapeado(client: AuthClient, plantaoId: string, usuario?: Usuario) {
     const row = await this.buscarRow(client, plantaoId);
     const pacienteNomes = await this.pacienteNomes(client, [plantaoId]);
+    const pacienteNome = row.pacientes?.nome_completo ?? pacienteNomes.get(plantaoId) ?? null;
     const plantao = mapPlantao(
       row,
       await this.profissionalNome(client, row.profissional_id),
-      row.pacientes?.nome_completo ?? pacienteNomes.get(plantaoId) ?? null,
+      pacienteNomeVisivel(usuario, row, pacienteNome),
     );
     return PlantaoSchema.parse({
       ...plantao,
@@ -540,7 +555,7 @@ export class PlantoesService implements PlantoesServiceContract {
     return this.plantaoMapeado(client, data);
   }
 
-  async listar(_usuario: Usuario, accessToken: string) {
+  async listar(usuario: Usuario, accessToken: string) {
     const client = supabaseAuth(accessToken);
     const { data, error } = await client
       .from('plantoes')
@@ -554,13 +569,14 @@ export class PlantoesService implements PlantoesServiceContract {
       (data ?? []).map((row) => row.id),
     );
     return Promise.all(
-      (data ?? []).map(async (row) =>
-        mapPlantao(
+      (data ?? []).map(async (row) => {
+        const pacienteNome = row.pacientes?.nome_completo ?? pacienteNomes.get(row.id) ?? null;
+        return mapPlantao(
           row,
           await this.profissionalNome(client, row.profissional_id),
-          row.pacientes?.nome_completo ?? pacienteNomes.get(row.id) ?? null,
-        ),
-      ),
+          pacienteNomeVisivel(usuario, row, pacienteNome),
+        );
+      }),
     );
   }
 
@@ -573,6 +589,22 @@ export class PlantoesService implements PlantoesServiceContract {
     const client = supabaseAuth(accessToken);
     await this.transicionar(client, { p_plantao_id: plantaoId, p_acao: 'cancelar' });
     return this.plantaoMapeado(client, plantaoId);
+  }
+
+  async desistir(
+    usuario: Usuario,
+    accessToken: string,
+    plantaoId: string,
+    input: DesistirPlantaoBody,
+  ) {
+    requireProfessional(usuario);
+    const client = supabaseAuth(accessToken);
+    const { data, error } = await client.rpc('desistir_meu_plantao', {
+      p_plantao_id: plantaoId,
+      p_motivo: input.motivo,
+    });
+    if (error || typeof data !== 'string') throw error ? rpcError(error) : dataError();
+    return this.plantaoMapeado(client, data, usuario);
   }
 
   async convidar(usuario: Usuario, accessToken: string, plantaoId: string, profissionalId: string) {

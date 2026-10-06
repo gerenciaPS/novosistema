@@ -1,5 +1,6 @@
 import {
   CriarPlantaoBodySchema,
+  DesistirPlantaoBodySchema,
   ManifestarInteressePlantaoBodySchema,
   NegociacaoPlantaoParamSchema,
   NegociarPlantaoBodySchema,
@@ -70,6 +71,22 @@ export function createPlantoesRoutes(
           res.locals.usuario as Usuario,
           res.locals.accessToken as string,
           id,
+        ),
+      });
+    }),
+  );
+
+  router.post(
+    '/plantoes/:id/desistir',
+    asyncRoute(async (req, res) => {
+      const { id } = PlantaoIdParamSchema.parse(req.params);
+      const input = DesistirPlantaoBodySchema.parse(req.body);
+      res.json({
+        data: await service.desistir(
+          res.locals.usuario as Usuario,
+          res.locals.accessToken as string,
+          id,
+          input,
         ),
       });
     }),

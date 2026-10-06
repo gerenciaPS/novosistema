@@ -55,7 +55,7 @@ test('familia cria demanda, cuidador manifesta interesse e e selecionado', async
       .filter({ hasText: 'Demanda aberta' })
       .filter({ hasText: 'R$ 280,00' });
     await expect(openDemand).toBeVisible();
-    await expect(openDemand.getByText('Pessoa Assistida Busca E2E', { exact: true })).toBeVisible();
+    await expect(openDemand.getByText('Pessoa E.', { exact: true })).toBeVisible();
     await openDemand.getByRole('link', { name: 'Ver plantao', exact: true }).click();
     await page
       .getByPlaceholder('Mensagem opcional para a familia')

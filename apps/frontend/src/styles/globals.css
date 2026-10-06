@@ -23,6 +23,7 @@
   --color-success: var(--theme-color-success);
   --color-warning: var(--theme-color-warning);
   --color-danger: var(--theme-color-danger);
+  --color-danger-foreground: var(--theme-color-danger-foreground);
   --color-info: var(--theme-color-info);
   --color-status-vago: var(--theme-color-text-muted);
   --color-status-convite-enviado: var(--theme-color-warning);

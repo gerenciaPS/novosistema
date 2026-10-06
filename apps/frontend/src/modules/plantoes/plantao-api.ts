@@ -1,5 +1,6 @@
 import type {
   CriarPlantaoBody,
+  DesistirPlantaoBody,
   InteressePlantao,
   ManifestarInteressePlantaoBody,
   NegociacaoPlantao,
@@ -30,6 +31,11 @@ export async function criarPlantao(input: CriarPlantaoBody) {
 
 export async function cancelarPlantao(id: string) {
   const { data } = await api.patch<{ data: Plantao }>(`/plantoes/${id}/cancelar`);
+  return data.data;
+}
+
+export async function desistirPlantao(id: string, input: DesistirPlantaoBody) {
+  const { data } = await api.post<{ data: Plantao }>(`/plantoes/${id}/desistir`, input);
   return data.data;
 }
 

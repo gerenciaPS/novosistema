@@ -123,6 +123,14 @@ export const ManifestarInteressePlantaoBodySchema = z.object({
   mensagem: z.string().trim().max(1000).default(''),
 });
 
+export const DesistirPlantaoBodySchema = z.object({
+  motivo: z
+    .string()
+    .trim()
+    .min(10, 'Explique o motivo da desistência com pelo menos 10 caracteres')
+    .max(1000),
+});
+
 export const NegociarPlantaoBodySchema = z.object({
   valorProposto: MoneySchema,
   observacoes: z.string().trim().max(1000).default(''),
@@ -246,6 +254,7 @@ export const NotificacaoPlantaoSchema = z.object({
 export type Plantao = z.infer<typeof PlantaoSchema>;
 export type CriarPlantaoBody = z.output<typeof CriarPlantaoBodySchema>;
 export type ManifestarInteressePlantaoBody = z.output<typeof ManifestarInteressePlantaoBodySchema>;
+export type DesistirPlantaoBody = z.output<typeof DesistirPlantaoBodySchema>;
 export type NegociarPlantaoBody = z.output<typeof NegociarPlantaoBodySchema>;
 export type ReagendarPlantaoBody = z.output<typeof ReagendarPlantaoBodySchema>;
 export type SolicitarRecorrenciaPlantaoBody = z.output<

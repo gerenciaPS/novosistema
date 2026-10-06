@@ -242,3 +242,10 @@ Validação Zod em todos os endpoints.
 ---
 
 Versão: 1.7 | Última atualização: 2026-07-29
+
+
+## Correções de regressão — 29/09/2026
+
+O E2E de cadastro profissional foi atualizado para abrir “Verificação e documentos” depois de recarregar o perfil completo. A edição dos dados continua disponível. A conversão de perfil para formulário foi dividida em grupos menores; testes de ida e volta verificam que cuidador, técnico, enfermeiro e assistente preservam os dados ao reabrir e salvar.
+
+Em 05/10/2026, o E2E passou a aguardar e validar a resposta HTTP do salvamento antes de verificar a tela de documentos. A consulta de coordenadas tem prazo de até 8 segundos; a asserção visual padrão de 5 segundos podia falhar enquanto o salvamento ainda estava em andamento. O prazo dessa requisição no teste é de 20 segundos, e respostas diferentes de HTTP 200 continuam reprovando o cenário.

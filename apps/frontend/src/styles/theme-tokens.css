@@ -17,6 +17,7 @@
   --theme-color-success: #557254;
   --theme-color-warning: #b4752e;
   --theme-color-danger: #ab3c34;
+  --theme-color-danger-foreground: #ffffff;
   --theme-color-info: #3f6f70;
 
   --theme-font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -75,6 +76,7 @@
   --theme-color-primary-softest: #243b37;
   --theme-color-primary-soft: #29443f;
   --theme-color-primary: #8db6ae;
+  --theme-color-primary-foreground: #17211f;
   --theme-color-primary-hover: #79a69e;
   --theme-color-primary-light: #6a9890;
   --theme-color-secondary: #8aa287;
@@ -82,5 +84,6 @@
   --theme-color-success: #8aa287;
   --theme-color-warning: #e1ad6f;
   --theme-color-danger: #ef8e86;
+  --theme-color-danger-foreground: #17211f;
   --theme-color-info: #8ab7b7;
 }

@@ -1,7 +1,12 @@
+import { PerfilProfissionalSchema } from '@quero-cuidar/shared';
 import { describe, expect, it } from 'vitest';
 
 import type { ProfissionalFormValues } from './PerfilProfissionalFields';
-import { buildProfessionalInput, profissionalDefaults } from './profissional-form';
+import {
+  buildProfessionalInput,
+  professionalProfileToFormValues,
+  profissionalDefaults,
+} from './profissional-form';
 
 const values: ProfissionalFormValues = {
   ...profissionalDefaults,
@@ -83,4 +88,38 @@ describe('formulario profissional', () => {
     expect(result.data.categoriaAtuacao).toBe('assistente');
     expect('disponibilidade' in result.data).toBe(false);
   });
+  it.each(['cuidador', 'tecnico', 'enfermeiro', 'assistente'] as const)(
+    'preserva os dados de %s ao reabrir e salvar o formulario',
+    (tipo) => {
+      const input = buildProfessionalInput(tipo, {
+        ...values,
+        profissaoAssistente: 'psicologo',
+        especialidade: 'Psicologia do envelhecimento',
+        conselho: 'CRP',
+        registroProfissional: '123456',
+        ufConselho: 'MG',
+        categoriaRegistro: 'Profissional',
+        especializacoes: 'Gerontologia, Cuidados paliativos',
+        referencia2Nome: 'Maria Souza',
+        referencia2Vinculo: 'Familiar',
+        referencia2Telefone: '(31) 97777-6666',
+        referencia2Email: 'referencia@example.test',
+      });
+      if (!input.success) throw input.error;
+      const profile = PerfilProfissionalSchema.parse({
+        ...input.data,
+        id: 'd318cb27-960d-4da8-9f92-898ae6e44e6b',
+        usuarioId: 'd7d7308f-29b6-4c7a-8f76-60f63f17dc71',
+        email: 'profissional@example.test',
+        fotoUrl: null,
+        videoApresentacaoUrl: null,
+        perfilCompleto: true,
+        participaPlantoes: tipo !== 'assistente',
+        documentosEnviados: [],
+        pendencias: [],
+      });
+      const restored = professionalProfileToFormValues(profile);
+      expect(buildProfessionalInput(tipo, restored)).toEqual(input);
+    },
+  );
 });

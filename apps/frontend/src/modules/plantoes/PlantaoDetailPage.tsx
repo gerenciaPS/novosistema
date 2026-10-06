@@ -12,6 +12,7 @@ import {
   aceitarNegociacaoPlantao,
   buscarPlantao,
   cancelarPlantao,
+  desistirPlantao,
   listarInteressadosPlantao,
   listarNegociacoesPlantao,
   manifestarInteresse,
@@ -31,6 +32,8 @@ import {
 } from './plantao-format';
 import { PlantaoFinancialValues } from './PlantaoFinancialValues';
 import { PlantaoInterestStatus } from './PlantaoInterestStatus';
+import { PlantaoInterestedList } from './PlantaoInterestedList';
+import { PlantaoProfessionalCancellation } from './PlantaoProfessionalCancellation';
 
 // eslint-disable-next-line complexity
 export function PlantaoDetailPage() {
@@ -75,6 +78,10 @@ export function PlantaoDetailPage() {
     mutationFn: () => cancelarPlantao(id!),
     onSuccess: invalidate,
   });
+  const desistirMutation = useMutation({
+    mutationFn: (motivo: string) => desistirPlantao(id!, { motivo }),
+    onSuccess: invalidate,
+  });
   const aceitarConviteMutation = useMutation({
     mutationFn: () => aceitarConvitePlantao(id!),
     onSuccess: invalidate,
@@ -104,27 +111,20 @@ export function PlantaoDetailPage() {
   const error = plantaoQuery.error
     ? getApiErrorMessage(plantaoQuery.error, 'Nao foi possivel carregar o plantao.')
     : undefined;
-  const actionError =
-    interesseMutation.error ||
-    selecionarMutation.error ||
-    cancelarMutation.error ||
-    aceitarConviteMutation.error ||
-    recusarConviteMutation.error ||
-    negociarMutation.error ||
-    aceitarNegociacaoMutation.error ||
-    recusarNegociacaoMutation.error
-      ? getApiErrorMessage(
-          interesseMutation.error ||
-            selecionarMutation.error ||
-            cancelarMutation.error ||
-            aceitarConviteMutation.error ||
-            recusarConviteMutation.error ||
-            negociarMutation.error ||
-            aceitarNegociacaoMutation.error ||
-            recusarNegociacaoMutation.error,
-          'Nao foi possivel executar a acao.',
-        )
-      : undefined;
+  const mutationError = [
+    interesseMutation.error,
+    selecionarMutation.error,
+    cancelarMutation.error,
+    aceitarConviteMutation.error,
+    recusarConviteMutation.error,
+    negociarMutation.error,
+    aceitarNegociacaoMutation.error,
+    recusarNegociacaoMutation.error,
+    desistirMutation.error,
+  ].find(Boolean);
+  const actionError = mutationError
+    ? getApiErrorMessage(mutationError, 'Nao foi possivel executar a acao.')
+    : undefined;
   const canManifest =
     usuario.tipo !== 'familia' &&
     plantao?.tipoSolicitacao === 'demanda_aberta' &&
@@ -139,6 +139,11 @@ export function PlantaoDetailPage() {
     plantao?.tipoSolicitacao === 'convite_direto' &&
     plantao.profissionalId === usuario.id &&
     plantao.status === 'convite_enviado';
+  const canWithdraw =
+    usuario.tipo !== 'familia' &&
+    plantao?.profissionalId === usuario.id &&
+    plantao.status === 'agendado' &&
+    new Date(plantao.inicio) > new Date();
 
   return (
     <div className="grid gap-6">
@@ -199,6 +204,12 @@ export function PlantaoDetailPage() {
             (usuario.tipo === 'familia' || plantao.profissionalId === usuario.id) && (
               <PlantaoSchedulingSections plantao={plantao} usuario={usuario} />
             )}
+          {canWithdraw && (
+            <PlantaoProfessionalCancellation
+              isPending={desistirMutation.isPending}
+              onConfirm={(motivo) => desistirMutation.mutate(motivo)}
+            />
+          )}
           {canManifest && (
             <section className="grid gap-3 border-y border-border py-5">
               <h3 className="font-semibold">Manifestar interesse</h3>
@@ -269,40 +280,12 @@ export function PlantaoDetailPage() {
               />
             )}
           {usuario.tipo === 'familia' && (
-            <section className="grid gap-3 border-y border-border py-5">
-              <h3 className="font-semibold">Interessados</h3>
-              {interessadosQuery.isLoading && (
-                <p className="text-sm text-text-muted">Carregando interessados...</p>
-              )}
-              {interessadosQuery.data?.length === 0 && (
-                <p className="text-sm text-text-muted">Nenhum profissional manifestou interesse.</p>
-              )}
-              <div className="divide-y divide-border border-y border-border">
-                {interessadosQuery.data?.map((interesse) => (
-                  <article
-                    className="grid gap-3 py-4 sm:grid-cols-[1fr_auto] sm:items-center"
-                    key={interesse.id}
-                  >
-                    <div>
-                      <h4 className="font-medium">
-                        {interesse.profissionalNome ?? interesse.profissionalId}
-                      </h4>
-                      <p className="mt-1 text-sm text-text-muted">
-                        {interesse.status} · {interesse.mensagem || 'Sem mensagem'}
-                      </p>
-                    </div>
-                    <Button
-                      disabled={selecionarMutation.isPending || interesse.status !== 'manifestado'}
-                      variant="outline"
-                      onClick={() => selecionarMutation.mutate(interesse.profissionalId)}
-                    >
-                      <Check aria-hidden="true" className="size-4" />
-                      Selecionar
-                    </Button>
-                  </article>
-                ))}
-              </div>
-            </section>
+            <PlantaoInterestedList
+              interessados={interessadosQuery.data}
+              loading={interessadosQuery.isLoading}
+              pending={selecionarMutation.isPending}
+              onSelect={(profissionalId) => selecionarMutation.mutate(profissionalId)}
+            />
           )}
           {actionError && (
             <p

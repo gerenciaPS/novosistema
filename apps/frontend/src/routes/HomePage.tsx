@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { HelpTooltip } from '@/components/ui/help-tooltip';
 import { listarPacientes } from '@/modules/pacientes/paciente-api';
 import { getPerfil } from '@/modules/perfil/perfil-api';
+import { ProfessionalDashboard } from './ProfessionalDashboard';
 import { useAuthStore } from '@/stores/auth-store';
 
 const accountNames = {
@@ -41,13 +42,16 @@ function painelContent(tipo: keyof typeof accountNames) {
   };
 }
 
-export function HomePage() {
+function useHomeData() {
   const usuario = useAuthStore((state) => state.usuario);
   const familia = usuario?.tipo === 'familia';
+  const profissional = Boolean(
+    usuario && ['cuidador', 'tecnico', 'enfermeiro'].includes(usuario.tipo),
+  );
   const perfilQuery = useQuery({
     queryKey: ['perfil'],
     queryFn: getPerfil,
-    enabled: familia,
+    enabled: familia || profissional,
   });
   const pacientesQuery = useQuery({
     queryKey: ['pacientes'],
@@ -56,6 +60,12 @@ export function HomePage() {
   });
   const nomeResponsavel = perfilQuery.data?.nomeCompleto;
   const pacientes = pacientesQuery.data ?? [];
+
+  return { usuario, familia, profissional, nomeResponsavel, pacientes };
+}
+
+export function HomePage() {
+  const { usuario, familia, profissional, nomeResponsavel, pacientes } = useHomeData();
 
   if (usuario && !usuario.perfilCompleto) return <Navigate replace to="/perfil/completar" />;
   if (!usuario) return null;
@@ -170,6 +180,8 @@ export function HomePage() {
           </section>
         </>
       )}
+
+      {profissional && <ProfessionalDashboard usuarioId={usuario.id} />}
 
       {gestor && (
         <section className="grid gap-3 rounded-lg border border-border bg-bg-elevated p-4">

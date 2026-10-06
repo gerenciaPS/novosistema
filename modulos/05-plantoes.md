@@ -373,6 +373,16 @@ Componentes:
 
 ---
 
+## Correções de desistência — 29/09/2026
+
+- A migration `20260922190000_desistencia_profissional.sql` foi aplicada ao Supabase local.
+- `POST /api/v1/plantoes/:id/desistir` exige o profissional vinculado, plantão futuro agendado e motivo de 10 a 1000 caracteres. Registra motivo/antecedência, cancela o compromisso e notifica a família. O espaço de escala é reaberto quando não há outro contrato ou cobertura familiar.
+- O gatilho financeiro existente solicita estorno acima de 24 horas e marca análise manual nos demais casos. Isso registra o encaminhamento; não comprova uma devolução externa no Asaas.
+- A interface exige confirmação, mostra erros da API e permite tentar novamente. O campo de motivo tem rótulo e ajuda separados para leitores de tela.
+- O E2E cobre titularidade, motivo inválido, confirmação, erro/retry, cancelamento, uma única notificação, bloqueio de repetição, filtros de agenda/histórico, estorno solicitado, análise manual e bloqueio após o início. Axe verifica o formulário em temas claro e escuro.
+- Os componentes de interessados e os filtros foram separados para respeitar as regras de tamanho/complexidade sem remover verificações.
+- A limpeza local remove os registros sintéticos de desistência antes dos plantões e os registros de auditoria antes das contas.
+
 ## 9. Pendências
 
 - [x] Reagendamento de plantão.

@@ -1,5 +1,6 @@
 import {
   SalvarPerfilProfissionalBodySchema,
+  type PerfilProfissional,
   type SalvarPerfilProfissionalBody,
   type TipoUsuario,
 } from '@quero-cuidar/shared';
@@ -52,6 +53,94 @@ export const profissionalDefaults: ProfissionalFormValues = {
   inicio: '08:00',
   fim: '18:00',
 };
+
+const textList = (value: string[] | undefined) => (value ?? []).join(', ');
+const moneyValue = (value: number | undefined) => (value === undefined ? '' : String(value));
+
+function professionalRegistrationFields(profile: PerfilProfissional) {
+  return {
+    profissaoAssistente: 'profissaoAssistente' in profile ? profile.profissaoAssistente : '',
+    outraProfissao: 'outraProfissao' in profile ? profile.outraProfissao : '',
+    registroProfissional:
+      'registroProfissional' in profile ? (profile.registroProfissional ?? '') : '',
+    conselho: 'conselho' in profile ? (profile.conselho ?? 'SEM_CONSELHO') : 'SEM_CONSELHO',
+    ufConselho: 'ufConselho' in profile ? (profile.ufConselho ?? '') : '',
+    categoriaRegistro: 'categoriaRegistro' in profile ? (profile.categoriaRegistro ?? '') : '',
+  };
+}
+
+function professionalSpecialtyFields(profile: PerfilProfissional) {
+  return {
+    situacaoRegistro: 'situacaoRegistro' in profile ? (profile.situacaoRegistro ?? '') : '',
+    validadeRegistro: 'validadeRegistro' in profile ? profile.validadeRegistro : '',
+    especialidade: 'especialidade' in profile ? (profile.especialidade ?? '') : '',
+    especializacoes: 'especializacoes' in profile ? textList(profile.especializacoes) : '',
+  };
+}
+
+function professionalReferenceFields(profile: PerfilProfissional) {
+  const empty = { nome: '', vinculo: '', telefone: '', email: '' };
+  const firstReference = profile.referenciasProfissionais[0] ?? empty;
+  const secondReference = profile.referenciasProfissionais[1] ?? empty;
+  return {
+    referencia1Nome: firstReference.nome,
+    referencia1Vinculo: firstReference.vinculo,
+    referencia1Telefone: firstReference.telefone,
+    referencia1Email: firstReference.email,
+    referencia2Nome: secondReference.nome,
+    referencia2Vinculo: secondReference.vinculo,
+    referencia2Telefone: secondReference.telefone,
+    referencia2Email: secondReference.email,
+  };
+}
+
+function professionalAvailabilityFields(profile: PerfilProfissional) {
+  const availability = 'disponibilidade' in profile ? profile.disponibilidade : [];
+  const firstAvailability = availability[0] ?? profissionalDefaults;
+  return {
+    valorHora: 'valorHora' in profile ? moneyValue(profile.valorHora) : '',
+    valorPlantao: 'valorPlantao' in profile ? moneyValue(profile.valorPlantao) : '',
+    raioAtuacaoKm:
+      'raioAtuacaoKm' in profile
+        ? String(profile.raioAtuacaoKm)
+        : profissionalDefaults.raioAtuacaoKm,
+    dias: availability.map((item) => item.dia),
+    inicio: firstAvailability.inicio,
+    fim: firstAvailability.fim,
+  };
+}
+
+export function professionalProfileToFormValues(
+  profile: PerfilProfissional,
+): ProfissionalFormValues {
+  return {
+    ...profissionalDefaults,
+    nomeCompleto: profile.nomeCompleto,
+    cpf: profile.cpf,
+    rg: profile.rg,
+    dataNascimento: profile.dataNascimento,
+    telefone: profile.telefone,
+    cep: profile.cep,
+    logradouro: profile.logradouro,
+    numero: profile.numero,
+    complemento: profile.complemento,
+    bairro: profile.bairro,
+    cidade: profile.cidade,
+    uf: profile.uf,
+    ...professionalRegistrationFields(profile),
+    ...professionalSpecialtyFields(profile),
+    formacao: profile.formacao,
+    experienciaAnos: String(profile.experienciaAnos),
+    experienciaProfissional: profile.experienciaProfissional,
+    locaisTrabalho: textList(profile.locaisTrabalho),
+    casosClinicos: textList(profile.casosClinicos),
+    cursos: textList(profile.cursos),
+    ...professionalReferenceFields(profile),
+    bio: profile.bio,
+    modoTrabalho: profile.modoTrabalho,
+    ...professionalAvailabilityFields(profile),
+  };
+}
 
 const listFrom = (value: string) =>
   value

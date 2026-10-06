@@ -13,7 +13,7 @@ const buttonVariants = cva(
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary-500',
         outline: 'border border-border bg-bg-elevated text-text hover:border-primary hover:bg-bg',
         ghost: 'text-text-muted hover:bg-primary-50 hover:text-primary',
-        danger: 'bg-danger text-white hover:opacity-90',
+        danger: 'bg-danger text-danger-foreground hover:opacity-90',
       },
       size: {
         sm: 'min-h-[34px] px-3 text-[13px]',

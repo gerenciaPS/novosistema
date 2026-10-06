@@ -72,9 +72,7 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
     await continueForm(page);
 
     await page.getByLabel('CEP', { exact: true }).fill('30140071');
-    await expect(page.getByLabel('Logradouro', { exact: true })).toHaveValue(
-      'Avenida Afonso Pena',
-    );
+    await expect(page.getByLabel('Logradouro', { exact: true })).toHaveValue('Avenida Afonso Pena');
     await page.getByLabel('Numero', { exact: true }).fill('1200');
     await continueForm(page);
 
@@ -110,7 +108,15 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
     await page.getByLabel('Valor por hora', { exact: true }).fill('35');
     await page.getByLabel('Raio de atuacao (km)', { exact: true }).fill('50');
     await page.getByLabel('Segunda', { exact: true }).check();
+    // O geocodificador pode levar ate 8s; aguarde a resposta antes de validar a tela.
+    const savedProfile = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/api/v1/perfil/profissional') &&
+        response.request().method() === 'POST',
+      { timeout: 20_000 },
+    );
     await page.getByRole('button', { name: 'Salvar dados', exact: true }).click();
+    expect((await savedProfile).status()).toBe(200);
 
     await expect(page.getByRole('heading', { name: 'Confirme sua identidade' })).toBeVisible();
     await expect(page.getByText('5 pendencia(s) para liberar o perfil.')).toBeVisible();
@@ -119,8 +125,11 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
     removeMedia = await uploadLocalProfessionalMedia(accessToken);
     await setLocalProfessionalCoordinates(professional.id);
     await page.reload();
+    await page.getByRole('button', { name: 'Verificação e documentos', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Perfil profissional completo' })).toBeVisible();
-    await expect(page.getByText('Todas as verificacoes obrigatorias foram concluidas.')).toBeVisible();
+    await expect(
+      page.getByText('Todas as verificacoes obrigatorias foram concluidas.'),
+    ).toBeVisible();
     await page.getByRole('link', { name: 'Finalizar cadastro', exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
 
@@ -139,9 +148,7 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
     await expect(page.getByText(/profissional\(is\) encontrado\(s\)/)).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
-    const accessibility = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa'])
-      .analyze();
+    const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(
       accessibility.violations.filter(({ impact }) =>
         ['serious', 'critical'].includes(impact ?? ''),
