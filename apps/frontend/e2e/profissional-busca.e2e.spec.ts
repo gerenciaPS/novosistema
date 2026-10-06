@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import {
   createLocalTestUser,
+  localApiUrl,
   localTestCpf,
   seedLocalFamilySearchData,
   setLocalProfessionalCoordinates,
@@ -42,6 +43,7 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
   test.setTimeout(120_000);
   const professional = await createLocalTestUser('cuidador');
   const family = await createLocalTestUser('familia');
+  const admin = await createLocalTestUser('admin');
   let removeMedia: (() => Promise<void>) | undefined;
   await mockLocalCep(page);
 
@@ -58,6 +60,10 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
       data: { accessToken: string };
     };
     const accessToken = loginBody.data.accessToken;
+    const forbiddenQueue = await page.request.get(`${localApiUrl}/perfil/verificacoes`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    expect(forbiddenQueue.status()).toBe(403);
 
     await expect(page).toHaveURL(/\/perfil\/completar$/);
     await expect(page.getByText('Etapa 1 de 5: Atuacao profissional')).toBeVisible();
@@ -119,17 +125,43 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
     expect((await savedProfile).status()).toBe(200);
 
     await expect(page.getByRole('heading', { name: 'Confirme sua identidade' })).toBeVisible();
-    await expect(page.getByText('5 pendencia(s) para liberar o perfil.')).toBeVisible();
+    await expect(page.getByText(/5 pendência\(s\) para liberar o perfil/)).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
     removeMedia = await uploadLocalProfessionalMedia(accessToken);
     await setLocalProfessionalCoordinates(professional.id);
     await page.reload();
-    await page.getByRole('button', { name: 'Verificação e documentos', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Perfil profissional completo' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Confirme sua identidade' })).toBeVisible();
+    await expect(page.getByText('Em análise', { exact: true })).toHaveCount(3);
     await expect(
-      page.getByText('Todas as verificacoes obrigatorias foram concluidas.'),
+      page.getByRole('link', { name: 'Finalizar cadastro', exact: true }),
+    ).not.toBeVisible();
+
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
+    await page.getByLabel('Email', { exact: true }).fill(admin.email);
+    await page.getByLabel('Senha', { exact: true }).fill(admin.password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL(/\/(?:painel|perfil\/completar)$/);
+    await page.goto('/administracao/verificacoes');
+    await expect(page.getByRole('heading', { name: 'Verificação profissional' })).toBeVisible();
+    const approveButtons = page.getByRole('button', { name: 'Aprovar', exact: true });
+    await expect(approveButtons).toHaveCount(3);
+    for (const remaining of [2, 1, 0]) {
+      await approveButtons.first().click();
+      await expect(approveButtons).toHaveCount(remaining);
+    }
+
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
+    await page.getByLabel('Email', { exact: true }).fill(professional.email);
+    await page.getByLabel('Senha', { exact: true }).fill(professional.password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL(/\/painel$/);
+    await page.goto('/perfil/completar');
+    await page.getByRole('button', { name: 'Verificação e documentos', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Perfil profissional verificado' }),
     ).toBeVisible();
+    await expect(page.getByText('Todos os documentos obrigatórios foram aprovados.')).toBeVisible();
     await page.getByRole('link', { name: 'Finalizar cadastro', exact: true }).click();
     await expect(page).toHaveURL(/\/painel$/);
 
@@ -158,5 +190,6 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
     if (removeMedia) await removeMedia();
     await professional.remove();
     await family.remove();
+    await admin.remove();
   }
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CpfSchema } from './perfil';
+import { DocumentoProfissionalSchema } from './perfil-midias';
 
 const TextoSchema = z.string().trim().min(2).max(150);
 const TelefoneSchema = z
@@ -254,6 +255,7 @@ export const PerfilProfissionalSchema = SalvarPerfilProfissionalBodySchema.and(
     perfilCompleto: z.boolean(),
     participaPlantoes: z.boolean(),
     documentosEnviados: z.array(z.string()),
+    documentos: z.array(DocumentoProfissionalSchema),
     pendencias: z.array(z.string()),
   }),
 );

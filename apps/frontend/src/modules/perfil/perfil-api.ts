@@ -5,6 +5,8 @@ import type {
   PerfilStatus,
   SalvarPerfilFamiliaBody,
   SalvarPerfilProfissionalBody,
+  DocumentoVerificacaoAdmin,
+  RevisarDocumentoProfissionalBody,
 } from '@quero-cuidar/shared';
 
 import { api } from '@/lib/api';
@@ -31,5 +33,20 @@ export async function salvarPerfilFamilia(input: SalvarPerfilFamiliaBody) {
 
 export async function buscarCep(cep: string) {
   const { data } = await api.get<{ data: EnderecoCep }>(`/perfil/cep/${cep}`);
+  return data.data;
+}
+
+export async function listarVerificacoesProfissionais() {
+  const { data } = await api.get<{ data: DocumentoVerificacaoAdmin[] }>('/perfil/verificacoes');
+  return data.data;
+}
+
+export async function revisarDocumentoProfissional(
+  documentoId: string,
+  input: RevisarDocumentoProfissionalBody,
+) {
+  const { data } = await api.post<{
+    data: { id: string; status: RevisarDocumentoProfissionalBody['status'] };
+  }>(`/perfil/verificacoes/${documentoId}/revisar`, input);
   return data.data;
 }

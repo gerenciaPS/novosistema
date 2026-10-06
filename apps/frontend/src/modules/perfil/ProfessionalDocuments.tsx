@@ -1,4 +1,4 @@
-import { CheckCircle2, FileUp, LoaderCircle } from 'lucide-react';
+import { CheckCircle2, Clock3, FileUp, LoaderCircle, XCircle } from 'lucide-react';
 import { useState, type ChangeEvent } from 'react';
 
 import type { PerfilProfissional, TipoDocumentoProfissional } from '@quero-cuidar/shared';
@@ -30,6 +30,35 @@ export function ProfessionalDocuments({ perfil, onUploaded }: DocumentsProps) {
     ...(hasCouncil ? (['registro_profissional'] as const) : []),
   ];
   const optional: TipoDocumentoProfissional[] = ['comprovante_formacao', 'certificados_cursos'];
+
+  function documentState(tipo: TipoDocumentoProfissional) {
+    return perfil.documentos.find((item) => item.tipo === tipo);
+  }
+
+  function documentIcon(tipo: TipoDocumentoProfissional) {
+    if (uploading === tipo) {
+      return <LoaderCircle aria-hidden="true" className="size-5 animate-spin text-primary" />;
+    }
+    const document = documentState(tipo);
+    if (document?.status === 'aprovado') {
+      return <CheckCircle2 aria-hidden="true" className="size-5 text-success" />;
+    }
+    if (document?.status === 'rejeitado') {
+      return <XCircle aria-hidden="true" className="size-5 text-danger" />;
+    }
+    if (document?.status === 'em_analise') {
+      return <Clock3 aria-hidden="true" className="size-5 text-warning" />;
+    }
+    return <FileUp aria-hidden="true" className="size-5 text-primary" />;
+  }
+
+  function documentStatus(tipo: TipoDocumentoProfissional) {
+    const document = documentState(tipo);
+    if (document?.status === 'aprovado') return 'Aprovado';
+    if (document?.status === 'em_analise') return 'Em análise';
+    if (document?.status === 'rejeitado') return `Rejeitado: ${document.motivoRejeicao}`;
+    return 'Enviar arquivo';
+  }
 
   async function choose(event: ChangeEvent<HTMLInputElement>, tipo: TipoDocumentoProfissional) {
     const file = event.target.files?.[0];
@@ -73,20 +102,16 @@ export function ProfessionalDocuments({ perfil, onUploaded }: DocumentsProps) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {required.map((tipo) => {
-          const complete = perfil.documentosEnviados.includes(tipo);
           return (
             <label
               className="flex min-h-20 cursor-pointer items-center gap-3 rounded-md border border-border bg-bg-elevated p-4"
               key={tipo}
             >
-              {uploading === tipo ? (
-                <LoaderCircle aria-hidden="true" className="size-5 animate-spin text-primary" />
-              ) : complete ? (
-                <CheckCircle2 aria-hidden="true" className="size-5 text-success" />
-              ) : (
-                <FileUp aria-hidden="true" className="size-5 text-primary" />
-              )}
-              <span className="text-sm font-medium">{documentNames[tipo]}</span>
+              {documentIcon(tipo)}
+              <span className="grid gap-1 text-sm">
+                <strong>{documentNames[tipo]}</strong>
+                <span className="text-xs font-normal text-text-muted">{documentStatus(tipo)}</span>
+              </span>
               <input
                 className="sr-only"
                 type="file"
@@ -104,20 +129,18 @@ export function ProfessionalDocuments({ perfil, onUploaded }: DocumentsProps) {
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           {optional.map((tipo) => {
-            const complete = perfil.documentosEnviados.includes(tipo);
             return (
               <label
                 className="flex min-h-20 cursor-pointer items-center gap-3 rounded-md border border-border bg-bg-elevated p-4"
                 key={tipo}
               >
-                {uploading === tipo ? (
-                  <LoaderCircle aria-hidden="true" className="size-5 animate-spin text-primary" />
-                ) : complete ? (
-                  <CheckCircle2 aria-hidden="true" className="size-5 text-success" />
-                ) : (
-                  <FileUp aria-hidden="true" className="size-5 text-primary" />
-                )}
-                <span className="text-sm font-medium">{documentNames[tipo]}</span>
+                {documentIcon(tipo)}
+                <span className="grid gap-1 text-sm">
+                  <strong>{documentNames[tipo]}</strong>
+                  <span className="text-xs font-normal text-text-muted">
+                    {documentStatus(tipo)}
+                  </span>
+                </span>
                 <input
                   className="sr-only"
                   type="file"

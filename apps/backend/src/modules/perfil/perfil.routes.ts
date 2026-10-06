@@ -4,6 +4,8 @@ import {
   SalvarPerfilProfissionalBodySchema,
   SolicitarUploadPerfilBodySchema,
   ConfirmarUploadPerfilBodySchema,
+  DocumentoIdParamSchema,
+  RevisarDocumentoProfissionalBodySchema,
   type Usuario,
 } from '@quero-cuidar/shared';
 import { Router, type RequestHandler } from 'express';
@@ -52,6 +54,32 @@ export function createPerfilRoutes(
       const data = await perfilService.salvarFamilia(
         res.locals.usuario as Usuario,
         res.locals.accessToken as string,
+        input,
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.get(
+    '/perfil/verificacoes',
+    asyncRoute(async (_req, res) => {
+      const data = await perfilService.listarVerificacoes(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.post(
+    '/perfil/verificacoes/:documentoId/revisar',
+    asyncRoute(async (req, res) => {
+      const { documentoId } = DocumentoIdParamSchema.parse(req.params);
+      const input = RevisarDocumentoProfissionalBodySchema.parse(req.body);
+      const data = await perfilService.revisarDocumento(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        documentoId,
         input,
       );
       res.json({ data });

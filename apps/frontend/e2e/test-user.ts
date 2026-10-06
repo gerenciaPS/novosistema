@@ -13,7 +13,7 @@ export interface TestUser {
 
 type LocalUserType = 'familia' | 'cuidador' | 'tecnico' | 'enfermeiro' | 'assistente' | 'admin';
 
-const localApiUrl = process.env.E2E_API_URL ?? 'http://localhost:3001/api/v1';
+export const localApiUrl = process.env.E2E_API_URL ?? 'http://localhost:3001/api/v1';
 const localApiLocation = new URL(localApiUrl);
 export const localFrontendOrigin = `${localApiLocation.protocol}//${localApiLocation.hostname}:${process.env.E2E_FRONTEND_PORT ?? '5173'}`;
 
@@ -201,6 +201,17 @@ export async function setLocalProfessionalCoordinates(userId: string) {
   if (error) throw error;
 }
 
+export async function approveLocalProfessionalDocuments(userId: string) {
+  const { client } = localTestServices();
+  const documents = await client
+    .from('documentos_profissional')
+    .update({ status: 'aprovado', motivo_rejeicao: null })
+    .eq('usuario_id', userId);
+  if (documents.error) throw documents.error;
+  const user = await client.from('usuarios').update({ perfil_completo: true }).eq('id', userId);
+  if (user.error) throw user.error;
+}
+
 export async function seedLocalCaregiverReadyData(user: TestUser) {
   const accessToken = await loginLocalTestUser(user);
   await localBackendPost('/perfil/profissional', accessToken, {
@@ -242,6 +253,7 @@ export async function seedLocalCaregiverReadyData(user: TestUser) {
     disponibilidade: [{ dia: 'segunda', inicio: '08:00', fim: '18:00' }],
   });
   const cleanup = await uploadLocalProfessionalMedia(accessToken);
+  await approveLocalProfessionalDocuments(user.id);
   await setLocalProfessionalCoordinates(user.id);
   return cleanup;
 }

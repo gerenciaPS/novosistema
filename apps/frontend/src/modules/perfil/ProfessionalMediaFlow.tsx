@@ -15,7 +15,7 @@ export function ProfessionalMediaFlow({ perfil }: { perfil: PerfilProfissional }
 
   async function update(updated: PerfilProfissional) {
     queryClient.setQueryData(['perfil'], updated);
-    if (updated.perfilCompleto) await refreshSession();
+    await refreshSession();
   }
 
   return (
@@ -23,7 +23,7 @@ export function ProfessionalMediaFlow({ perfil }: { perfil: PerfilProfissional }
       <header className="grid gap-2" id="verificacoes-profissional">
         <p className="text-sm font-medium uppercase text-primary">Verificacao profissional</p>
         <h2 className="text-3xl font-semibold leading-tight">
-          {perfil.perfilCompleto ? 'Perfil profissional completo' : 'Confirme sua identidade'}
+          {perfil.perfilCompleto ? 'Perfil profissional verificado' : 'Confirme sua identidade'}
         </h2>
         <p className="max-w-3xl leading-7 text-text-muted">
           Seus arquivos ficam privados e o perfil permanece fora da busca enquanto houver
@@ -34,13 +34,16 @@ export function ProfessionalMediaFlow({ perfil }: { perfil: PerfilProfissional }
       {perfil.perfilCompleto && (
         <div className="flex items-center gap-3 border-y border-success/30 bg-success/10 p-4 text-success">
           <CheckCircle2 aria-hidden="true" className="size-6" />
-          <p className="font-medium">Todas as verificacoes obrigatorias foram concluidas.</p>
+          <p className="font-medium">Todos os documentos obrigatórios foram aprovados.</p>
         </div>
       )}
 
       <div className="flex items-center gap-3 border-y border-border py-4 text-sm text-text-muted">
         <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />
-        <span>{perfil.pendencias.length} pendencia(s) para liberar o perfil.</span>
+        <span>
+          {perfil.pendencias.length} pendência(s) para liberar o perfil. Arquivos enviados passam
+          por análise antes da publicação.
+        </span>
       </div>
 
       <ProfessionalPhotoCapture perfil={perfil} onUploaded={(value) => void update(value)} />

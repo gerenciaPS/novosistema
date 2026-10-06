@@ -8,6 +8,8 @@ import type {
   SolicitarUploadPerfilBody,
   ConfirmarUploadPerfilBody,
   UploadPerfilTicket,
+  DocumentoVerificacaoAdmin,
+  RevisarDocumentoProfissionalBody,
   Usuario,
 } from '@quero-cuidar/shared';
 
@@ -38,4 +40,14 @@ export interface PerfilServiceContract {
     accessToken: string,
     input: ConfirmarUploadPerfilBody,
   ) => Promise<PerfilProfissional>;
+  listarVerificacoes: (
+    usuario: Usuario,
+    accessToken: string,
+  ) => Promise<DocumentoVerificacaoAdmin[]>;
+  revisarDocumento: (
+    usuario: Usuario,
+    accessToken: string,
+    documentoId: string,
+    input: RevisarDocumentoProfissionalBody,
+  ) => Promise<{ id: string; status: RevisarDocumentoProfissionalBody['status'] }>;
 }

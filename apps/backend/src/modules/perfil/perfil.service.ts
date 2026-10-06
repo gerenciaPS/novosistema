@@ -13,6 +13,10 @@ import type { PerfilServiceContract } from './perfil.types';
 import { ViaCepProvider, type CepProvider } from './cep-provider';
 import { getPerfilProfissional, salvarPerfilProfissional } from './perfil-profissional.service';
 import { confirmarUploadPerfil, solicitarUploadPerfil } from './perfil-midias.service';
+import {
+  listarVerificacoesProfissionais,
+  revisarDocumentoProfissional,
+} from './perfil-verificacao.service';
 
 interface PerfilFamiliaRow {
   id: string;
@@ -133,6 +137,10 @@ export class PerfilService implements PerfilServiceContract {
   solicitarUpload = solicitarUploadPerfil;
 
   confirmarUpload = confirmarUploadPerfil;
+
+  listarVerificacoes = listarVerificacoesProfissionais;
+
+  revisarDocumento = revisarDocumentoProfissional;
 
   getStatus(usuario: Usuario): PerfilStatus {
     if (!usuario.perfilCompleto) {

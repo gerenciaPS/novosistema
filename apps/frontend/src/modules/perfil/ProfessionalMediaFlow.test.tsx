@@ -52,6 +52,7 @@ const perfil: PerfilProfissional = {
   perfilCompleto: false,
   participaPlantoes: true,
   documentosEnviados: [],
+  documentos: [],
   pendencias: [
     'foto_ao_vivo',
     'video_apresentacao',
@@ -75,7 +76,7 @@ describe('ProfessionalMediaFlow', () => {
   it('mostra todas as verificacoes obrigatorias do cuidador', () => {
     renderFlow(perfil);
 
-    expect(screen.getByText('5 pendencia(s) para liberar o perfil.')).toBeInTheDocument();
+    expect(screen.getByText(/5 pendência\(s\) para liberar o perfil/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ativar camera' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Iniciar gravacao' })).toBeInTheDocument();
     expect(screen.getByText('RG ou CNH - frente')).toBeInTheDocument();
@@ -86,7 +87,9 @@ describe('ProfessionalMediaFlow', () => {
   it('mostra acao para finalizar quando o perfil esta completo', () => {
     renderFlow({ ...perfil, perfilCompleto: true, pendencias: [] });
 
-    expect(screen.getByText('Todas as verificacoes obrigatorias foram concluidas.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Todos os documentos obrigatórios foram aprovados.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Finalizar cadastro' })).toHaveAttribute(
       'href',
       '/painel',

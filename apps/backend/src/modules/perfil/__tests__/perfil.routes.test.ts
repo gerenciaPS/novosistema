@@ -52,6 +52,13 @@ const usuarioProfissional: Usuario = {
   tipo: 'cuidador',
 };
 
+const usuarioAdmin: Usuario = {
+  ...usuario,
+  email: 'admin@example.com',
+  tipo: 'admin',
+  perfilCompleto: true,
+};
+
 const inputProfissional: SalvarPerfilProfissionalBody = {
   tipo: 'cuidador',
   categoriaAtuacao: 'plantao',
@@ -101,6 +108,7 @@ const perfilProfissional: PerfilProfissional = {
   perfilCompleto: false,
   participaPlantoes: true,
   documentosEnviados: [],
+  documentos: [],
   pendencias: ['foto_ao_vivo', 'video_apresentacao', 'documentos'],
 };
 
@@ -127,14 +135,19 @@ function createService(): PerfilServiceContract {
       token: 'signed-upload-token-with-enough-length',
     })),
     confirmarUpload: vi.fn(async () => perfilProfissional),
+    listarVerificacoes: vi.fn(async () => []),
+    revisarDocumento: vi.fn(async (_usuario, _token, id, review) => ({
+      id,
+      status: review.status,
+    })),
   };
 }
 
 const authenticate: RequestHandler = (req, res, next) => {
+  const token = req.headers.authorization?.replace('Bearer ', '') ?? 'family';
   res.locals.usuario =
-    req.headers.authorization === 'Bearer professional' ? usuarioProfissional : usuario;
-  res.locals.accessToken =
-    req.headers.authorization === 'Bearer professional' ? 'professional' : 'family';
+    token === 'professional' ? usuarioProfissional : token === 'admin' ? usuarioAdmin : usuario;
+  res.locals.accessToken = token;
   next();
 };
 
@@ -237,5 +250,40 @@ describe('rotas de perfil', () => {
 
     expect(response.status).toBe(400);
     expect(service.solicitarUpload).not.toHaveBeenCalled();
+  });
+
+  it('lista a fila de verificacao para o administrador autenticado', async () => {
+    const response = await request(createTestApp(service))
+      .get('/api/v1/perfil/verificacoes')
+      .set('Authorization', 'Bearer admin');
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual([]);
+    expect(service.listarVerificacoes).toHaveBeenCalledWith(usuarioAdmin, 'admin');
+  });
+
+  it('valida o motivo antes de rejeitar um documento', async () => {
+    const documentoId = crypto.randomUUID();
+    const response = await request(createTestApp(service))
+      .post(`/api/v1/perfil/verificacoes/${documentoId}/revisar`)
+      .set('Authorization', 'Bearer admin')
+      .send({ status: 'rejeitado', motivo: 'curto' });
+
+    expect(response.status).toBe(400);
+    expect(service.revisarDocumento).not.toHaveBeenCalled();
+  });
+
+  it('aprova um documento pela rota administrativa', async () => {
+    const documentoId = crypto.randomUUID();
+    const response = await request(createTestApp(service))
+      .post(`/api/v1/perfil/verificacoes/${documentoId}/revisar`)
+      .set('Authorization', 'Bearer admin')
+      .send({ status: 'aprovado' });
+
+    expect(response.status).toBe(200);
+    expect(service.revisarDocumento).toHaveBeenCalledWith(usuarioAdmin, 'admin', documentoId, {
+      status: 'aprovado',
+      motivo: '',
+    });
   });
 });

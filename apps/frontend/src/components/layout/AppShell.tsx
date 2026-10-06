@@ -13,6 +13,7 @@ import {
   UserRound,
   UsersRound,
   UserCog,
+  FileCheck2,
 } from 'lucide-react';
 import type { TipoUsuario } from '@quero-cuidar/shared';
 import type { ReactNode } from 'react';
@@ -96,12 +97,20 @@ function RoleNavigation({ tipo }: { tipo?: TipoUsuario }) {
   }
   if (tipo === 'admin') {
     return (
-      <Button asChild size="sm" variant="ghost">
-        <Link to="/administracao/gestores">
-          <UserCog aria-hidden="true" className="size-4 text-secondary" />
-          Gestores
-        </Link>
-      </Button>
+      <>
+        <Button asChild size="sm" variant="ghost">
+          <Link to="/administracao/gestores">
+            <UserCog aria-hidden="true" className="size-4 text-secondary" />
+            Gestores
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="ghost">
+          <Link to="/administracao/verificacoes">
+            <FileCheck2 aria-hidden="true" className="size-4 text-warning" />
+            Verificações
+          </Link>
+        </Button>
+      </>
     );
   }
   return null;

@@ -116,6 +116,7 @@ describe('formulario profissional', () => {
         perfilCompleto: true,
         participaPlantoes: tipo !== 'assistente',
         documentosEnviados: [],
+        documentos: [],
         pendencias: [],
       });
       const restored = professionalProfileToFormValues(profile);

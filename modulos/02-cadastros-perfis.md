@@ -191,16 +191,16 @@ Validação Zod em todos os endpoints.
 
 ## 8. Decisões técnicas
 
-| Decisão                                  | Por quê                                       |
-| ---------------------------------------- | --------------------------------------------- |
-| Captura ao vivo (câmera)                 | Evita upload de fotos antigas ou de terceiros |
-| Validação backend obrigatória            | Lição #4.3 do projeto antigo                  |
-| Wizard multi-step                        | UX melhor que um formulário gigante           |
-| Especialidade separada para "assistente" | Fisio/fono/psico/TO têm conselhos diferentes  |
-| Categoria de atuação explícita           | Impede assistentes de entrarem em escalas     |
-| Conselho condicionado à profissão        | Evita exigir COREN ou conselho incorreto      |
+| Decisão                                     | Por quê                                       |
+| ------------------------------------------- | --------------------------------------------- |
+| Captura ao vivo (câmera)                    | Evita upload de fotos antigas ou de terceiros |
+| Validação backend obrigatória               | Lição #4.3 do projeto antigo                  |
+| Wizard multi-step                           | UX melhor que um formulário gigante           |
+| Especialidade separada para "assistente"    | Fisio/fono/psico/TO têm conselhos diferentes  |
+| Categoria de atuação explícita              | Impede assistentes de entrarem em escalas     |
+| Conselho condicionado à profissão           | Evita exigir COREN ou conselho incorreto      |
 | RPCs “meu perfil” derivadas de `auth.uid()` | Impedem escolher outro usuário no payload     |
-| Pasta de Storage vinculada ao JWT         | Bloqueia upload e leitura cruzada de mídias   |
+| Pasta de Storage vinculada ao JWT           | Bloqueia upload e leitura cruzada de mídias   |
 
 ---
 
@@ -243,9 +243,18 @@ Validação Zod em todos os endpoints.
 
 Versão: 1.7 | Última atualização: 2026-07-29
 
-
 ## Correções de regressão — 29/09/2026
 
 O E2E de cadastro profissional foi atualizado para abrir “Verificação e documentos” depois de recarregar o perfil completo. A edição dos dados continua disponível. A conversão de perfil para formulário foi dividida em grupos menores; testes de ida e volta verificam que cuidador, técnico, enfermeiro e assistente preservam os dados ao reabrir e salvar.
 
 Em 05/10/2026, o E2E passou a aguardar e validar a resposta HTTP do salvamento antes de verificar a tela de documentos. A consulta de coordenadas tem prazo de até 8 segundos; a asserção visual padrão de 5 segundos podia falhar enquanto o salvamento ainda estava em andamento. O prazo dessa requisição no teste é de 20 segundos, e respostas diferentes de HTTP 200 continuam reprovando o cenário.
+
+## Verificação documental administrativa — 06/10/2026
+
+- Documento enviado passa para `em_analise`; upload não equivale mais a aprovação.
+- A fila `/administracao/verificacoes` é exclusiva do administrador e usa links privados com validade curta para abrir os arquivos.
+- O administrador aprova ou rejeita cada documento. Rejeição exige motivo e gera aviso ao profissional.
+- Reenvio de arquivo aprovado reinicia a análise, limpa a decisão anterior e retira o perfil da busca até nova aprovação.
+- O perfil profissional só fica completo quando foto e vídeo existem e todos os documentos obrigatórios estão `aprovado`. Cuidador não precisa de registro de conselho; profissões com conselho precisam.
+- Documentos que já estavam legitimamente liberados como `auto_aprovado` foram migrados para `aprovado`, sem retirar perfis existentes da busca.
+- O backend e a função do banco validam o papel administrativo; esconder o botão no frontend não é a barreira de segurança.

@@ -57,7 +57,11 @@ interface ProfissionalRow {
 }
 
 interface DocumentoRow {
+  id: string;
   tipo: string;
+  status: 'em_analise' | 'aprovado' | 'rejeitado';
+  motivo_rejeicao: string | null;
+  atualizado_em: string;
 }
 
 const DOCUMENTOS_BASE = [
@@ -166,24 +170,47 @@ async function signedUrl(accessToken: string, bucket: string, path: string | nul
 async function mediaState(row: ProfissionalRow, usuario: Usuario, accessToken: string) {
   const { data, error } = await supabaseAuth(accessToken)
     .from('documentos_profissional')
-    .select('tipo')
+    .select('id,tipo,status,motivo_rejeicao,atualizado_em')
     .eq('usuario_id', usuario.id)
-    .eq('status', 'auto_aprovado')
     .returns<DocumentoRow[]>();
   if (error) throw dataError(error);
 
-  const enviados = new Set((data ?? []).map((item) => item.tipo));
-  const documentos = [...DOCUMENTOS_BASE, ...(row.conselho ? ['registro_profissional'] : [])];
+  const documentosRegistrados = data ?? [];
+  const enviados = new Set(documentosRegistrados.map((item) => item.tipo));
+  const aprovados = new Set(
+    documentosRegistrados.filter((item) => item.status === 'aprovado').map((item) => item.tipo),
+  );
+  const exigeRegistro = row.conselho && row.conselho !== 'SEM_CONSELHO';
+  const documentos = [...DOCUMENTOS_BASE, ...(exigeRegistro ? ['registro_profissional'] : [])];
   const pendencias = [
     ...(row.foto_url ? [] : ['foto_ao_vivo']),
     ...(row.video_apresentacao_url ? [] : ['video_apresentacao']),
-    ...documentos.filter((tipo) => !enviados.has(tipo)),
+    ...documentos
+      .filter((tipo) => !aprovados.has(tipo))
+      .map((tipo) => {
+        const registrado = documentosRegistrados.find((item) => item.tipo === tipo);
+        return registrado
+          ? `documento_${registrado.status}:${tipo}`
+          : `documento_nao_enviado:${tipo}`;
+      }),
   ];
   const [fotoUrl, videoApresentacaoUrl] = await Promise.all([
     signedUrl(accessToken, 'fotos-perfil', row.foto_url),
     signedUrl(accessToken, 'videos-apresentacao', row.video_apresentacao_url),
   ]);
-  return { pendencias, fotoUrl, videoApresentacaoUrl, documentosEnviados: [...enviados] };
+  return {
+    pendencias,
+    fotoUrl,
+    videoApresentacaoUrl,
+    documentosEnviados: [...enviados],
+    documentos: documentosRegistrados.map((item) => ({
+      id: item.id,
+      tipo: item.tipo,
+      status: item.status,
+      motivoRejeicao: item.motivo_rejeicao,
+      atualizadoEm: item.atualizado_em,
+    })),
+  };
 }
 
 async function mapRow(row: ProfissionalRow, usuario: Usuario, accessToken: string) {
@@ -222,6 +249,7 @@ async function mapRow(row: ProfissionalRow, usuario: Usuario, accessToken: strin
     perfilCompleto: media.pendencias.length === 0,
     participaPlantoes: row.categoria_atuacao === 'plantao',
     documentosEnviados: media.documentosEnviados,
+    documentos: media.documentos,
     pendencias: media.pendencias,
     ...qualification(row, usuario.tipo),
   });

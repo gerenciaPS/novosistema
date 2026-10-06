@@ -394,6 +394,35 @@ try {
       new Uint8Array([37, 80, 68, 70]),
     );
   }
+  const profileAwaitingReview = await request(`${apiUrl}/perfil`, {
+    headers: professionalHeaders,
+  });
+  if (
+    profileAwaitingReview.body.data.perfilCompleto ||
+    !profileAwaitingReview.body.data.documentos.every(
+      (documento) => documento.status === 'em_analise',
+    )
+  ) {
+    throw new Error('Documentos enviados foram liberados sem revisao administrativa.');
+  }
+  await request(
+    `${supabaseUrl}/rest/v1/documentos_profissional?usuario_id=eq.${professionalId}`,
+    {
+      method: 'PATCH',
+      headers: serviceHeaders,
+      body: JSON.stringify({ status: 'aprovado', motivo_rejeicao: null }),
+    },
+    [204],
+  );
+  await request(
+    `${supabaseUrl}/rest/v1/usuarios?id=eq.${professionalId}`,
+    {
+      method: 'PATCH',
+      headers: serviceHeaders,
+      body: JSON.stringify({ perfil_completo: true }),
+    },
+    [204],
+  );
   const completedProfessionalProfile = await request(`${apiUrl}/perfil`, {
     headers: professionalHeaders,
   });

@@ -7,6 +7,8 @@ export const TipoNotificacaoSchema = z.enum([
   'convite_aceito',
   'convite_recusado',
   'plantao_cancelado_profissional',
+  'documento_aprovado',
+  'documento_rejeitado',
   'checkin_realizado',
   'checkout_realizado',
   'presenca_excepcional_solicitada',

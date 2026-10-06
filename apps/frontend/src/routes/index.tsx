@@ -30,6 +30,10 @@ const AdminGestoresPage = page(
   () => import('@/modules/gestao-escala/AdminGestoresPage'),
   'AdminGestoresPage',
 );
+const AdminProfessionalVerificationPage = page(
+  () => import('@/modules/perfil/AdminProfessionalVerificationPage'),
+  'AdminProfessionalVerificationPage',
+);
 const CompartilhamentoGestorPage = page(
   () => import('@/modules/gestao-escala/CompartilhamentoGestorPage'),
   'CompartilhamentoGestorPage',
@@ -178,6 +182,16 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: '/administracao/verificacoes',
+        element: (
+          <RoleRoute allowed={['admin']}>
+            <AppShell>
+              <AdminProfessionalVerificationPage />
+            </AppShell>
+          </RoleRoute>
+        ),
+      },
+      {
         path: '/financeiro',
         element: <FinanceiroRedirect />,
       },
@@ -234,10 +248,7 @@ const router = createBrowserRouter([
       {
         path: '/financeiro/profissional',
         element: (
-          <RoleRoute
-            allowed={['cuidador', 'tecnico', 'enfermeiro']}
-            redirectTo="/financeiro"
-          >
+          <RoleRoute allowed={['cuidador', 'tecnico', 'enfermeiro']} redirectTo="/financeiro">
             <AppShell>
               <FinanceiroPage perfil="profissional" />
             </AppShell>
