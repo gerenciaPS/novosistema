@@ -4,11 +4,24 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createLocalTestUser,
   localApiUrl,
+  localBackendPost,
   localTestCpf,
+  localTestServices,
+  loginLocalTestUser,
+  seedLocalCaregiverReadyData,
   seedLocalFamilySearchData,
   setLocalProfessionalCoordinates,
   uploadLocalProfessionalMedia,
 } from './test-user';
+
+async function getLocalProfessionalProfile(accessToken: string) {
+  const response = await fetch(`${localApiUrl}/perfil`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) throw new Error(`Falha ao buscar perfil profissional: ${response.status}`);
+  const body = (await response.json()) as { data: Record<string, unknown> };
+  return body.data;
+}
 
 async function mockLocalCep(page: Page) {
   await page.route('**/api/v1/perfil/cep/*', async (route) => {
@@ -191,5 +204,89 @@ test('profissional conclui o cadastro e aparece na busca da familia', async ({ p
     await professional.remove();
     await family.remove();
     await admin.remove();
+  }
+});
+
+test('edicao operacional preserva a verificacao e a permissao para aceitar plantoes', async () => {
+  const professional = await createLocalTestUser('cuidador');
+  const cleanupMedia = await seedLocalCaregiverReadyData(professional);
+
+  try {
+    const accessToken = await loginLocalTestUser(professional);
+    const profile = await getLocalProfessionalProfile(accessToken);
+    const updated = await localBackendPost<{ data: { perfilCompleto: boolean; bio: string } }>(
+      '/perfil/profissional',
+      accessToken,
+      {
+        ...profile,
+        bio: 'Biografia operacional atualizada sem alterar qualquer dado documental previamente aprovado pela equipe administrativa.',
+      },
+    );
+    expect(updated.data.perfilCompleto).toBe(true);
+
+    const freshToken = await loginLocalTestUser(professional);
+    const authResponse = await fetch(`${localApiUrl}/auth/me`, {
+      headers: { Authorization: `Bearer ${freshToken}` },
+    });
+    expect(authResponse.status).toBe(200);
+    const authBody = (await authResponse.json()) as {
+      data: { perfilCompleto: boolean };
+    };
+    expect(authBody.data.perfilCompleto).toBe(true);
+
+    const { client } = localTestServices();
+    const user = await client
+      .from('usuarios')
+      .select('perfil_completo')
+      .eq('id', professional.id)
+      .single<{ perfil_completo: boolean }>();
+    expect(user.error).toBeNull();
+    expect(user.data?.perfil_completo).toBe(true);
+  } finally {
+    await cleanupMedia();
+    await professional.remove();
+  }
+});
+
+test('alteracao de identidade reabre somente os documentos relacionados', async () => {
+  const professional = await createLocalTestUser('cuidador');
+  const cleanupMedia = await seedLocalCaregiverReadyData(professional);
+
+  try {
+    const accessToken = await loginLocalTestUser(professional);
+    const profile = await getLocalProfessionalProfile(accessToken);
+    const updated = await localBackendPost<{ data: { perfilCompleto: boolean } }>(
+      '/perfil/profissional',
+      accessToken,
+      { ...profile, rg: 'MG12345678' },
+    );
+    expect(updated.data.perfilCompleto).toBe(false);
+
+    const { client } = localTestServices();
+    const [user, documents] = await Promise.all([
+      client
+        .from('usuarios')
+        .select('perfil_completo')
+        .eq('id', professional.id)
+        .single<{ perfil_completo: boolean }>(),
+      client
+        .from('documentos_profissional')
+        .select('tipo,status')
+        .eq('usuario_id', professional.id)
+        .returns<Array<{ tipo: string; status: string }>>(),
+    ]);
+    expect(user.error).toBeNull();
+    expect(documents.error).toBeNull();
+    expect(user.data?.perfil_completo).toBe(false);
+    expect(documents.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ tipo: 'identificacao_frente', status: 'em_analise' }),
+        expect.objectContaining({ tipo: 'identificacao_verso', status: 'em_analise' }),
+        expect.objectContaining({ tipo: 'comprovante_endereco', status: 'aprovado' }),
+      ]),
+    );
+  } finally {
+    await cleanupMedia();
+    await professional.remove();
   }
 });
