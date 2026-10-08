@@ -31,6 +31,25 @@ interface AppShellProps {
 
 const TIPOS_FINANCEIRO = new Set<TipoUsuario>(['familia', 'cuidador', 'tecnico', 'enfermeiro']);
 const TIPOS_PROFISSIONAIS = new Set<TipoUsuario>(['cuidador', 'tecnico', 'enfermeiro']);
+const TIPOS_COM_PERFIL_EDITAVEL = new Set<TipoUsuario>([
+  'familia',
+  'cuidador',
+  'tecnico',
+  'enfermeiro',
+  'assistente',
+]);
+
+function ProfileNavigation({ visible }: { visible: boolean }) {
+  if (!visible) return null;
+  return (
+    <Button asChild size="sm" variant="ghost">
+      <Link to="/perfil/completar">
+        <UserRound aria-hidden="true" className="size-4 text-primary-500" />
+        Meu perfil
+      </Link>
+    </Button>
+  );
+}
 
 function RoleNavigation({ tipo }: { tipo?: TipoUsuario }) {
   if (tipo === 'familia') {
@@ -122,6 +141,7 @@ export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
   const financeiroDisponivel = TIPOS_FINANCEIRO.has(usuario?.tipo ?? 'admin');
   const avaliacoesDisponiveis = financeiroDisponivel;
+  const perfilEditavel = TIPOS_COM_PERFIL_EDITAVEL.has(usuario?.tipo ?? 'admin');
 
   async function handleLogout() {
     await logout();
@@ -191,12 +211,7 @@ export function AppShell({ children }: AppShellProps) {
               </Link>
             </Button>
           )}
-          <Button asChild size="sm" variant="ghost">
-            <Link to="/perfil/completar">
-              <UserRound aria-hidden="true" className="size-4 text-primary-500" />
-              Meu perfil
-            </Link>
-          </Button>
+          <ProfileNavigation visible={perfilEditavel} />
           <Button asChild size="sm" variant="ghost">
             <Link to="/seguranca/mfa">
               <ShieldCheck aria-hidden="true" className="size-4 text-danger" />

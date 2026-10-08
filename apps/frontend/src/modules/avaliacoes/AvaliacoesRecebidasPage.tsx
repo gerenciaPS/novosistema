@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { Usuario } from '@quero-cuidar/shared';
 import { ClipboardList, LockKeyhole, MessageSquareText } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 
@@ -14,17 +15,23 @@ const tipoAvaliacaoLabel = {
   familia_para_profissional: 'Avaliação recebida de uma família',
   profissional_para_familia: 'Avaliação recebida de um profissional',
 } as const;
+const TIPOS_COM_AVALIACOES = new Set(['familia', 'cuidador', 'tecnico', 'enfermeiro']);
+
+function podeAcessarAvaliacoes(usuario: Usuario | null) {
+  return Boolean(usuario && TIPOS_COM_AVALIACOES.has(usuario.tipo));
+}
 
 export function AvaliacoesRecebidasPage() {
   const usuario = useAuthStore((state) => state.usuario);
+  const acessoPermitido = podeAcessarAvaliacoes(usuario);
   const query = useQuery({
     queryKey: ['avaliacoes-recebidas'],
     queryFn: listarAvaliacoesRecebidas,
-    enabled: Boolean(usuario),
+    enabled: acessoPermitido,
   });
 
   if (!usuario) return <Navigate replace to="/login" />;
-  if (['empresa', 'admin'].includes(usuario.tipo)) {
+  if (!acessoPermitido) {
     return <Navigate replace to="/painel" />;
   }
 

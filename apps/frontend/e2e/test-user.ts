@@ -52,10 +52,11 @@ function readBackendEnv() {
 export function localTestServices() {
   const backendEnv = readBackendEnv();
   const supabaseUrl = process.env.SUPABASE_URL ?? backendEnv.SUPABASE_URL;
+  const anonKey = process.env.SUPABASE_ANON_KEY ?? backendEnv.SUPABASE_ANON_KEY;
   const serviceRoleKey =
     process.env.SUPABASE_SERVICE_ROLE_KEY ?? backendEnv.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!supabaseUrl || !serviceRoleKey) {
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     throw new Error('Credenciais do Supabase local ausentes para o E2E.');
   }
 
@@ -67,7 +68,7 @@ export function localTestServices() {
   const client = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  return { client, supabaseUrl };
+  return { anonKey, client, supabaseUrl };
 }
 
 export async function removeLocalTestUserById(userId: string) {

@@ -35,6 +35,20 @@ function painelContent(tipo: keyof typeof accountNames) {
       descricao: 'Acompanhe somente as famílias vinculadas e os dados que elas autorizaram.',
     };
   }
+  if (tipo === 'admin') {
+    return {
+      rotulo: 'Painel administrativo',
+      titulo: 'Administração da plataforma.',
+      descricao: 'Gerencie gestores de escala e verificações profissionais em um único lugar.',
+    };
+  }
+  if (tipo === 'empresa') {
+    return {
+      rotulo: 'Painel da empresa',
+      titulo: 'Conta empresarial.',
+      descricao: 'Acompanhe seu acesso institucional e a segurança da conta.',
+    };
+  }
   return {
     rotulo: 'Painel profissional',
     titulo: 'Bem-vindo ao Quero Cuidar.',
@@ -71,6 +85,9 @@ export function HomePage() {
   if (!usuario) return null;
 
   const gestor = usuario.tipo === 'gestor_escala';
+  const perfilEditavel = ['familia', 'cuidador', 'tecnico', 'enfermeiro', 'assistente'].includes(
+    usuario.tipo,
+  );
   const content = painelContent(usuario.tipo);
 
   return (
@@ -119,9 +136,11 @@ export function HomePage() {
             </dl>
           </div>
         </div>
-        <Button asChild className="w-full md:w-auto" variant="outline">
-          <Link to="/perfil/completar">Ver ou editar perfil</Link>
-        </Button>
+        {perfilEditavel && (
+          <Button asChild className="w-full md:w-auto" variant="outline">
+            <Link to="/perfil/completar">Ver ou editar perfil</Link>
+          </Button>
+        )}
       </section>
 
       {familia && (

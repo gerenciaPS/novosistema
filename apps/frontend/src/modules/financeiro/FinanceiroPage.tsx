@@ -24,12 +24,7 @@ import { FinancialSummaryCards, type SummaryCard } from './FinancialSummaryCards
 import { MonthlyComparison } from './MonthlyComparison';
 
 type ResumoFinanceiro = ResumoFinanceiroFamilia | ResumoFinanceiroProfissional;
-const TIPOS_PROFISSIONAIS = new Set<TipoUsuario>([
-  'cuidador',
-  'tecnico',
-  'enfermeiro',
-  'assistente',
-]);
+const TIPOS_PROFISSIONAIS = new Set<TipoUsuario>(['cuidador', 'tecnico', 'enfermeiro']);
 
 function perfilPermitido(tipo: TipoUsuario, perfil: 'familia' | 'profissional') {
   if (tipo === 'familia') return perfil === 'familia';

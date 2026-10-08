@@ -167,6 +167,20 @@ function requireProfessional(usuario: Usuario) {
   }
 }
 
+export function podeConsultarPlantoes(usuario: Usuario) {
+  return ['familia', 'cuidador', 'tecnico', 'enfermeiro'].includes(usuario.tipo);
+}
+
+function requirePlantaoReader(usuario: Usuario) {
+  if (!podeConsultarPlantoes(usuario)) {
+    throw new AppError(
+      ERROR_CODES.ACESSO_NEGADO,
+      'Esta conta nao possui acesso aos plantoes.',
+      403,
+    );
+  }
+}
+
 function dataError() {
   return new AppError(
     ERROR_CODES.SERVICO_DADOS_INDISPONIVEL,
@@ -332,14 +346,18 @@ function mapPlantao(
   });
 }
 
-function pacienteNomeVisivel(
+export function pacienteNomeVisivel(
   usuario: Usuario | undefined,
-  row: PlantaoRow,
+  row: Pick<PlantaoRow, 'familia_id' | 'profissional_id'>,
   pacienteNome: string | null,
 ) {
   if (!pacienteNome || !usuario) return pacienteNome;
+  if (usuario.tipo === 'familia') {
+    return row.familia_id === usuario.id ? pacienteNome : null;
+  }
   const profissional = ['cuidador', 'tecnico', 'enfermeiro'].includes(usuario.tipo);
-  if (!profissional || row.profissional_id === usuario.id) return pacienteNome;
+  if (!profissional) return null;
+  if (row.profissional_id === usuario.id) return pacienteNome;
   const partes = pacienteNome.trim().split(/\s+/);
   if (partes.length < 2) return partes[0] ?? pacienteNome;
   return `${partes[0]} ${partes.at(-1)?.charAt(0).toUpperCase()}.`;
@@ -556,6 +574,7 @@ export class PlantoesService implements PlantoesServiceContract {
   }
 
   async listar(usuario: Usuario, accessToken: string) {
+    requirePlantaoReader(usuario);
     const client = supabaseAuth(accessToken);
     const { data, error } = await client
       .from('plantoes')
@@ -581,6 +600,7 @@ export class PlantoesService implements PlantoesServiceContract {
   }
 
   async buscar(usuario: Usuario, accessToken: string, plantaoId: string) {
+    requirePlantaoReader(usuario);
     return this.plantaoMapeado(supabaseAuth(accessToken), plantaoId, usuario);
   }
 

@@ -17,7 +17,7 @@ import type {
   MovimentoFinanceiro,
 } from './financeiro.types';
 
-const TIPOS_PROFISSIONAIS = new Set(['cuidador', 'tecnico', 'enfermeiro', 'assistente']);
+const TIPOS_PROFISSIONAIS = new Set(['cuidador', 'tecnico', 'enfermeiro']);
 const STATUS_PAGOS = new Set(['RECEIVED', 'CONFIRMED']);
 const STATUS_ESTORNADOS = new Set(['REFUNDED', 'CHARGEBACK']);
 const STATUS_PENDENTES = new Set(['PENDING', 'OVERDUE']);

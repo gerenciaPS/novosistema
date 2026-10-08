@@ -6,8 +6,20 @@ import {
   calcularValoresPlantao,
   atingiuLimiteNegociacao,
   exigeAlertaTrabalhista,
+  pacienteNomeVisivel,
+  podeConsultarPlantoes,
   rpcError,
 } from '../plantoes.service';
+import type { Usuario } from '@quero-cuidar/shared';
+
+const usuarioBase: Usuario = {
+  id: '2d8e2f77-f90c-4011-969b-cb88a25d5698',
+  email: 'usuario@example.com',
+  tipo: 'familia',
+  perfilCompleto: true,
+  emailVerificado: true,
+  mfaAtivo: false,
+};
 
 describe('regras de plantao', () => {
   it('calcula duracao em horas', () => {
@@ -53,5 +65,34 @@ describe('regras de plantao', () => {
         message: 'Voce ja manifestou interesse neste plantao.',
       }),
     );
+  });
+
+  it('restringe a consulta aos papeis que participam de plantoes', () => {
+    expect(podeConsultarPlantoes(usuarioBase)).toBe(true);
+    expect(podeConsultarPlantoes({ ...usuarioBase, tipo: 'cuidador' })).toBe(true);
+    expect(podeConsultarPlantoes({ ...usuarioBase, tipo: 'tecnico' })).toBe(true);
+    expect(podeConsultarPlantoes({ ...usuarioBase, tipo: 'enfermeiro' })).toBe(true);
+    expect(podeConsultarPlantoes({ ...usuarioBase, tipo: 'assistente' })).toBe(false);
+    expect(podeConsultarPlantoes({ ...usuarioBase, tipo: 'gestor_escala' })).toBe(false);
+    expect(podeConsultarPlantoes({ ...usuarioBase, tipo: 'empresa' })).toBe(false);
+    expect(podeConsultarPlantoes({ ...usuarioBase, tipo: 'admin' })).toBe(false);
+  });
+
+  it('protege o nome completo da pessoa assistida conforme a relacao com o plantao', () => {
+    const row = { familia_id: usuarioBase.id, profissional_id: null };
+    expect(pacienteNomeVisivel(usuarioBase, row, 'Maria da Silva')).toBe('Maria da Silva');
+    expect(
+      pacienteNomeVisivel(
+        { ...usuarioBase, id: crypto.randomUUID(), tipo: 'familia' },
+        row,
+        'Maria da Silva',
+      ),
+    ).toBeNull();
+    expect(pacienteNomeVisivel({ ...usuarioBase, tipo: 'cuidador' }, row, 'Maria da Silva')).toBe(
+      'Maria S.',
+    );
+    expect(
+      pacienteNomeVisivel({ ...usuarioBase, tipo: 'assistente' }, row, 'Maria da Silva'),
+    ).toBeNull();
   });
 });

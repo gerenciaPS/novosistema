@@ -108,4 +108,11 @@ describe('FinanceiroService', () => {
       statusCode: 403,
     });
   });
+
+  it('nao trata assistente como plantonista no painel financeiro', async () => {
+    const service = new FinanceiroService(() => repository([]));
+    await expect(
+      service.resumoProfissional({ ...profissional, tipo: 'assistente' }, 'token', '2026-07'),
+    ).rejects.toMatchObject({ statusCode: 403 });
+  });
 });

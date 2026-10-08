@@ -2,7 +2,7 @@ import { Navigate } from 'react-router-dom';
 
 import { useAuthStore } from '@/stores/auth-store';
 
-const TIPOS_PROFISSIONAIS = new Set(['cuidador', 'tecnico', 'enfermeiro', 'assistente']);
+const TIPOS_PROFISSIONAIS = new Set(['cuidador', 'tecnico', 'enfermeiro']);
 
 export function FinanceiroRedirect() {
   const tipo = useAuthStore((state) => state.usuario?.tipo);

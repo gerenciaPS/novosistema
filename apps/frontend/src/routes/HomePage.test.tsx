@@ -118,4 +118,27 @@ describe('HomePage', () => {
     fireEvent.keyDown(ajudaPerfil, { key: 'Escape' });
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['admin', 'Painel administrativo', 'Administração da plataforma.'],
+    ['empresa', 'Painel da empresa', 'Conta empresarial.'],
+  ] as const)(
+    'identifica o painel de %s e nao oferece perfil inexistente',
+    (tipo, rotulo, titulo) => {
+      useAuthStore.getState().setSession('access-token', {
+        id: crypto.randomUUID(),
+        email: `${tipo}@example.com`,
+        tipo,
+        perfilCompleto: true,
+        emailVerificado: true,
+        mfaAtivo: false,
+      });
+
+      renderPage();
+
+      expect(screen.getByText(rotulo)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: titulo })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Ver ou editar perfil' })).not.toBeInTheDocument();
+    },
+  );
 });

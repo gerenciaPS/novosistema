@@ -318,9 +318,11 @@ const router = createBrowserRouter([
       {
         path: '/plantoes',
         element: (
-          <AppShell>
-            <PlantoesListPage />
-          </AppShell>
+          <RoleRoute allowed={['familia', 'cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <PlantoesListPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -336,49 +338,61 @@ const router = createBrowserRouter([
       {
         path: '/plantoes/:id',
         element: (
-          <AppShell>
-            <PlantaoDetailPage />
-          </AppShell>
+          <RoleRoute allowed={['familia', 'cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <PlantaoDetailPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/plantoes/:id/checkin',
         element: (
-          <AppShell>
-            <PresencaPage tipo="checkin" />
-          </AppShell>
+          <RoleRoute allowed={['cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <PresencaPage tipo="checkin" />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/plantoes/:id/checkin-excepcional',
         element: (
-          <AppShell>
-            <PresencaPage excepcional tipo="checkin" />
-          </AppShell>
+          <RoleRoute allowed={['cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <PresencaPage excepcional tipo="checkin" />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/plantoes/:id/checkout',
         element: (
-          <AppShell>
-            <PresencaPage tipo="checkout" />
-          </AppShell>
+          <RoleRoute allowed={['cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <PresencaPage tipo="checkout" />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/plantoes/:id/checkout-excepcional',
         element: (
-          <AppShell>
-            <PresencaPage excepcional tipo="checkout" />
-          </AppShell>
+          <RoleRoute allowed={['cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <PresencaPage excepcional tipo="checkout" />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/plantoes/:id/prontuario',
         element: (
-          <AppShell>
-            <ProntuarioPage />
-          </AppShell>
+          <RoleRoute allowed={['cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <ProntuarioPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
@@ -394,17 +408,21 @@ const router = createBrowserRouter([
       {
         path: '/plantoes/:id/avaliar',
         element: (
-          <AppShell>
-            <AvaliarPlantaoPage />
-          </AppShell>
+          <RoleRoute allowed={['familia', 'cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <AvaliarPlantaoPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
         path: '/avaliacoes',
         element: (
-          <AppShell>
-            <AvaliacoesRecebidasPage />
-          </AppShell>
+          <RoleRoute allowed={['familia', 'cuidador', 'tecnico', 'enfermeiro']}>
+            <AppShell>
+              <AvaliacoesRecebidasPage />
+            </AppShell>
+          </RoleRoute>
         ),
       },
       {
