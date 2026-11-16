@@ -1,4 +1,8 @@
 import type {
+  AtribuicaoMensalResultado,
+  AtribuirPlantoesMensaisBody,
+  CancelarPlantaoMensalBody,
+  CasaGestaoMensal,
   AtualizarCompartilhamentoGestorBody,
   AuditoriaGestaoQuery,
   AtualizarPagadorEmpresaBody,
@@ -6,6 +10,10 @@ import type {
   ConviteGestorEscala,
   ConviteGestorCriado,
   CriarConviteGestorBody,
+  CriarEspacoExtraBody,
+  EditarEspacoMensalBody,
+  EspacoGestaoMensal,
+  HistoricoEspacoGestao,
   EspacoFechamentoMes,
   CriarVinculoGestorBody,
   PagadorEscala,
@@ -13,10 +21,98 @@ import type {
   RegistrarDisponibilidadeBody,
   RegistroAuditoriaGestao,
   SemanaGestaoEscala,
+  SalvarConfiguracaoCasaBody,
   VinculoGestorFamilia,
+  VincularGestorPacienteBody,
 } from '@quero-cuidar/shared';
 
 import { api } from '@/lib/api';
+
+export async function listarCasasGestaoMensal() {
+  const { data } = await api.get<{ data: CasaGestaoMensal[] }>('/gestao-escalas/mensal/casas');
+  return data.data;
+}
+
+export async function salvarConfiguracaoCasa(
+  pacienteId: string,
+  input: SalvarConfiguracaoCasaBody,
+) {
+  const { data } = await api.put<{ data: { id: string } }>(
+    `/gestao-escalas/mensal/casas/${pacienteId}/configuracao`,
+    input,
+  );
+  return data.data;
+}
+
+export async function gerarCompetenciaMensal(pacienteId: string, mes: string) {
+  const { data } = await api.post<{ data: { id: string } }>(
+    `/gestao-escalas/mensal/casas/${pacienteId}/competencias`,
+    { mes },
+  );
+  return data.data;
+}
+
+export async function listarEspacosGestaoMensal(pacienteId: string, mes: string) {
+  const { data } = await api.get<{ data: EspacoGestaoMensal[] }>(
+    `/gestao-escalas/mensal/casas/${pacienteId}/espacos`,
+    { params: { mes } },
+  );
+  return data.data;
+}
+
+export async function publicarCompetenciaMensal(competenciaId: string) {
+  const { data } = await api.post<{ data: { id: string } }>(
+    `/gestao-escalas/mensal/competencias/${competenciaId}/publicar`,
+  );
+  return data.data;
+}
+
+export async function criarEspacoExtraMensal(competenciaId: string, input: CriarEspacoExtraBody) {
+  const { data } = await api.post<{ data: { id: string } }>(
+    `/gestao-escalas/mensal/competencias/${competenciaId}/extras`,
+    input,
+  );
+  return data.data;
+}
+
+export async function atribuirPlantoesMensais(input: AtribuirPlantoesMensaisBody) {
+  const { data } = await api.post<{ data: AtribuicaoMensalResultado }>(
+    '/gestao-escalas/mensal/atribuicoes',
+    input,
+  );
+  return data.data;
+}
+
+export async function editarEspacoMensal(espacoId: string, input: EditarEspacoMensalBody) {
+  const { data } = await api.patch<{ data: { id: string } }>(
+    `/gestao-escalas/mensal/espacos/${espacoId}`,
+    input,
+  );
+  return data.data;
+}
+
+export async function cancelarPlantaoMensal(plantaoId: string, input: CancelarPlantaoMensalBody) {
+  const { data } = await api.post<{ data: { id: string } }>(
+    `/gestao-escalas/mensal/plantoes/${plantaoId}/cancelar`,
+    input,
+  );
+  return data.data;
+}
+
+export async function listarHistoricoEspaco(espacoId: string) {
+  const { data } = await api.get<{ data: HistoricoEspacoGestao[] }>(
+    `/gestao-escalas/mensal/espacos/${espacoId}/historico`,
+  );
+  return data.data;
+}
+
+export async function vincularGestorPaciente(input: VincularGestorPacienteBody) {
+  const { data } = await api.post<{ data: { id: string } }>(
+    '/gestao-escalas/mensal/vinculos-paciente',
+    input,
+  );
+  return data.data;
+}
 
 export async function convidarGestor(input: ConvidarGestorEscalaBody) {
   const { data } = await api.post<{ data: ConviteGestorEscala }>(
@@ -27,9 +123,7 @@ export async function convidarGestor(input: ConvidarGestorEscalaBody) {
 }
 
 export async function listarVinculosGestor() {
-  const { data } = await api.get<{ data: VinculoGestorFamilia[] }>(
-    '/gestao-escalas/vinculos',
-  );
+  const { data } = await api.get<{ data: VinculoGestorFamilia[] }>('/gestao-escalas/vinculos');
   return data.data;
 }
 
@@ -69,10 +163,7 @@ export async function atualizarPagadorEmpresa(input: AtualizarPagadorEmpresaBody
   return data.data;
 }
 
-export async function buscarSemanaGestao(
-  inicio: string,
-  visao: 'profissional' | 'pagador',
-) {
+export async function buscarSemanaGestao(inicio: string, visao: 'profissional' | 'pagador') {
   const { data } = await api.get<{ data: SemanaGestaoEscala }>('/gestao-escalas/semana', {
     params: { inicio, visao },
   });
@@ -85,18 +176,14 @@ export async function confirmarRiscoSemanal(plantaoId: string) {
 }
 
 export async function criarConviteGestor(input: CriarConviteGestorBody) {
-  const { data } = await api.post<{ data: ConviteGestorCriado }>(
-    '/gestao-escalas/convites',
-    input,
-  );
+  const { data } = await api.post<{ data: ConviteGestorCriado }>('/gestao-escalas/convites', input);
   return data.data;
 }
 
 export async function buscarFechamentoMes(mes: string, pagadorId: string) {
-  const { data } = await api.get<{ data: EspacoFechamentoMes[] }>(
-    '/gestao-escalas/fechamento',
-    { params: { mes, pagadorId } },
-  );
+  const { data } = await api.get<{ data: EspacoFechamentoMes[] }>('/gestao-escalas/fechamento', {
+    params: { mes, pagadorId },
+  });
   return data.data;
 }
 
@@ -117,9 +204,8 @@ export async function registrarDisponibilidade(input: RegistrarDisponibilidadeBo
 }
 
 export async function listarAuditoriaGestao(query: AuditoriaGestaoQuery) {
-  const { data } = await api.get<{ data: RegistroAuditoriaGestao[] }>(
-    '/gestao-escalas/auditoria',
-    { params: query },
-  );
+  const { data } = await api.get<{ data: RegistroAuditoriaGestao[] }>('/gestao-escalas/auditoria', {
+    params: query,
+  });
   return data.data;
 }

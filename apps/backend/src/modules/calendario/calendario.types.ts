@@ -1,4 +1,5 @@
 import type {
+  AtivarEscalaAssistenciaBody,
   AtualizarObservacaoEspacoBody,
   AtualizarHorarioEspacoBody,
   CalendarioAssistencia,
@@ -53,6 +54,25 @@ export interface CalendarioServiceContract {
     escalaId: string,
     input: CriarEscalaAssistenciaBody,
   ) => Promise<EscalaAssistencia>;
+  encerrarEscala: (
+    usuario: Usuario,
+    accessToken: string,
+    pacienteId: string,
+    escalaId: string,
+  ) => Promise<{ id: string }>;
+  ativarEscala: (
+    usuario: Usuario,
+    accessToken: string,
+    pacienteId: string,
+    escalaId: string,
+    input: AtivarEscalaAssistenciaBody,
+  ) => Promise<EscalaAssistencia>;
+  excluirEscala: (
+    usuario: Usuario,
+    accessToken: string,
+    pacienteId: string,
+    escalaId: string,
+  ) => Promise<{ id: string }>;
   escalarFamiliar: (
     usuario: Usuario,
     accessToken: string,

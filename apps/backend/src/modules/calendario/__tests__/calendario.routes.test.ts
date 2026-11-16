@@ -65,6 +65,9 @@ function serviceMock(): CalendarioServiceContract {
     criarEscala: vi.fn(),
     buscarEscala: vi.fn(),
     atualizarEscala: vi.fn(),
+    encerrarEscala: vi.fn(),
+    ativarEscala: vi.fn(),
+    excluirEscala: vi.fn(),
     escalarFamiliar: vi.fn(),
     removerFamiliar: vi.fn(),
     desativar: vi.fn(),
@@ -179,6 +182,52 @@ describe('rotas do calendario', () => {
       pacienteId,
       escalaId,
       expect.objectContaining({ dataInicio: '2026-08-01' }),
+    );
+  });
+
+  it('encerra uma escala sem apagar o historico', async () => {
+    const service = serviceMock();
+    vi.mocked(service.encerrarEscala).mockResolvedValue({ id: escalaId });
+
+    const result = await request(app(service)).patch(
+      `/api/v1/pacientes/${pacienteId}/escalas/${escalaId}/encerrar`,
+    );
+
+    expect(result.status, JSON.stringify(result.body)).toBe(200);
+    expect(service.encerrarEscala).toHaveBeenCalledWith(
+      familia,
+      'token-familia',
+      pacienteId,
+      escalaId,
+    );
+  });
+
+  it('ativa uma escala escolhida e permite excluir uma escala encerrada', async () => {
+    const service = serviceMock();
+    vi.mocked(service.ativarEscala).mockResolvedValue(escala);
+    vi.mocked(service.excluirEscala).mockResolvedValue({ id: escalaId });
+
+    const ativar = await request(app(service))
+      .patch(`/api/v1/pacientes/${pacienteId}/escalas/${escalaId}/ativar`)
+      .send({ dataInicio: '2026-11-16' });
+    expect(ativar.status, JSON.stringify(ativar.body)).toBe(200);
+    expect(service.ativarEscala).toHaveBeenCalledWith(
+      familia,
+      'token-familia',
+      pacienteId,
+      escalaId,
+      { dataInicio: '2026-11-16' },
+    );
+
+    const excluir = await request(app(service)).delete(
+      `/api/v1/pacientes/${pacienteId}/escalas/${escalaId}`,
+    );
+    expect(excluir.status, JSON.stringify(excluir.body)).toBe(200);
+    expect(service.excluirEscala).toHaveBeenCalledWith(
+      familia,
+      'token-familia',
+      pacienteId,
+      escalaId,
     );
   });
 

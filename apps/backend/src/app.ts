@@ -3,9 +3,11 @@ import express from 'express';
 import helmet from 'helmet';
 
 import { env } from './config/env';
+import { admissoesRoutes } from './modules/admissoes/admissoes.routes';
 import { avaliacoesRoutes } from './modules/avaliacoes/avaliacoes.routes';
 import { authRoutes } from './modules/auth/auth.routes';
 import { calendarioRoutes } from './modules/calendario/calendario.routes';
+import { cadastrosEmpresaRoutes } from './modules/cadastros-empresa/cadastros-empresa.routes';
 import { healthRoutes } from './modules/health/health.routes';
 import { gestaoEscalaRoutes } from './modules/gestao-escala/gestao-escala.routes';
 import { materiaisRoutes } from './modules/materiais/materiais.routes';
@@ -47,9 +49,11 @@ export function createApp() {
     '/api/v1',
     netlifyProxyGuard,
     apiRateLimit,
+    admissoesRoutes,
     avaliacoesRoutes,
     healthRoutes,
     authRoutes,
+    cadastrosEmpresaRoutes,
     calendarioRoutes,
     gestaoEscalaRoutes,
     perfilRoutes,

@@ -17,6 +17,7 @@ import {
   atualizarEscalaAssistencia,
   buscarEscalaAssistencia,
   criarEscalaAssistencia,
+  encerrarEscalaAssistencia,
   previsualizarEscalaAssistencia,
 } from './calendario-api';
 import { dataParam, somarDias } from './calendario-date';
@@ -161,6 +162,14 @@ export function EscalaFormPage() {
       setPreviaConfirmacao(previa);
     },
   });
+  const encerrarMutation = useMutation({
+    mutationFn: () => encerrarEscalaAssistencia(pacienteId, escalaId!),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['calendario', pacienteId] });
+      await queryClient.invalidateQueries({ queryKey: ['escala-assistencia', pacienteId] });
+      navigate(`/pacientes/${pacienteId}/calendario?visao=mes&data=${retornoData}`);
+    },
+  });
   const quantidade = useMemo(() => estimarEspacos(form), [form]);
 
   useEffect(() => {
@@ -225,15 +234,28 @@ export function EscalaFormPage() {
     });
   }
 
+  function encerrarEscala() {
+    if (!escalaId) return;
+    if (
+      window.confirm(
+        'Encerrar esta escala removerá os espaços futuros ainda sem contratação e preservará todo o histórico. Deseja continuar?',
+      )
+    ) {
+      encerrarMutation.mutate();
+    }
+  }
+
   const error =
     validationError ||
     (mutation.error
       ? getApiErrorMessage(mutation.error, 'Não foi possível configurar a escala.')
       : previaMutation.error
         ? getApiErrorMessage(previaMutation.error, 'Não foi possível gerar a prévia da escala.')
-        : escalaQuery.error
-          ? getApiErrorMessage(escalaQuery.error, 'Não foi possível carregar a escala.')
-          : '');
+        : encerrarMutation.error
+          ? getApiErrorMessage(encerrarMutation.error, 'Não foi possível encerrar a escala.')
+          : escalaQuery.error
+            ? getApiErrorMessage(escalaQuery.error, 'Não foi possível carregar a escala.')
+            : '');
   const mostraDiurno = [
     'doze_trinta_seis_diurna_um',
     'doze_trinta_seis_diurna_dois',
@@ -582,6 +604,16 @@ export function EscalaFormPage() {
                 Cancelar
               </Link>
             </Button>
+            {escalaId && escalaQuery.data?.status === 'ativa' && (
+              <Button
+                disabled={encerrarMutation.isPending}
+                type="button"
+                variant="ghost"
+                onClick={encerrarEscala}
+              >
+                {encerrarMutation.isPending ? 'Encerrando escala...' : 'Encerrar escala'}
+              </Button>
+            )}
           </div>
         </aside>
       </form>

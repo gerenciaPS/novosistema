@@ -14,6 +14,7 @@ import {
   UsersRound,
   UserCog,
   FileCheck2,
+  ClipboardCheck,
 } from 'lucide-react';
 import type { TipoUsuario } from '@quero-cuidar/shared';
 import type { ReactNode } from 'react';
@@ -38,6 +39,10 @@ const TIPOS_COM_PERFIL_EDITAVEL = new Set<TipoUsuario>([
   'enfermeiro',
   'assistente',
 ]);
+
+function usesStandaloneScaleShell(tipo?: TipoUsuario) {
+  return tipo === 'gestor_escala' || tipo === 'admin';
+}
 
 function ProfileNavigation({ visible }: { visible: boolean }) {
   if (!visible) return null;
@@ -106,17 +111,31 @@ function RoleNavigation({ tipo }: { tipo?: TipoUsuario }) {
   }
   if (tipo === 'gestor_escala') {
     return (
-      <Button asChild size="sm" variant="ghost">
-        <Link to="/gestao-escalas">
-          <CalendarDays aria-hidden="true" className="size-4 text-info" />
-          Gestão de escalas
-        </Link>
-      </Button>
+      <>
+        <Button asChild size="sm" variant="ghost">
+          <Link to="/gestao-escalas">
+            <CalendarDays aria-hidden="true" className="size-4 text-info" />
+            Gestão de escalas
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="ghost">
+          <Link to="/empresa/cadastros">
+            <ClipboardCheck aria-hidden="true" className="size-4 text-secondary" />
+            Cadastros
+          </Link>
+        </Button>
+      </>
     );
   }
   if (tipo === 'admin') {
     return (
       <>
+        <Button asChild size="sm" variant="ghost">
+          <Link to="/gestao-escalas">
+            <CalendarDays aria-hidden="true" className="size-4 text-info" />
+            Gestão de escalas
+          </Link>
+        </Button>
         <Button asChild size="sm" variant="ghost">
           <Link to="/administracao/gestores">
             <UserCog aria-hidden="true" className="size-4 text-secondary" />
@@ -127,6 +146,12 @@ function RoleNavigation({ tipo }: { tipo?: TipoUsuario }) {
           <Link to="/administracao/verificacoes">
             <FileCheck2 aria-hidden="true" className="size-4 text-warning" />
             Verificações
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="ghost">
+          <Link to="/empresa/cadastros">
+            <ClipboardCheck aria-hidden="true" className="size-4 text-secondary" />
+            Cadastros
           </Link>
         </Button>
       </>
@@ -148,7 +173,7 @@ export function AppShell({ children }: AppShellProps) {
     navigate('/login', { replace: true });
   }
 
-  if (usuario?.tipo === 'gestor_escala' && location.pathname === '/gestao-escalas') {
+  if (usesStandaloneScaleShell(usuario?.tipo) && location.pathname === '/gestao-escalas') {
     return <div className="min-h-dvh">{children}</div>;
   }
 

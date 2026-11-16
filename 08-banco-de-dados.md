@@ -244,7 +244,19 @@ escalas_assistencia
         └── observacoes_espaco_escala
 ```
 
+Para a operação mensal por casa, a camada acima dessas entidades acrescenta:
+
+```text
+configuracoes_casa_escala
+  └── competencias_escala
+        └── espacos_escala.competencia_id
+              └── plantoes.espaco_escala_id
+                    └── condicoes_operacionais_plantao
+```
+
 - `escalas_assistencia`: padrão, vigência, tipo e configuração da necessidade.
+  O trigger `escalas_assistencia_validar_periodo` usa trava transacional por pessoa assistida e
+  impede duas escalas ativas com intervalos de vigência sobrepostos.
 - `espacos_escala`: ocorrência gerada; persiste `vago`, `familiar`, `desativado` ou
   `folga_escala`. Estados profissionais são derivados do plantão associado.
 - `escala_participantes`: posições confirmadas do revezamento. Uma escala solo aceita uma posição;
@@ -252,6 +264,8 @@ escalas_assistencia
   faixa diurna e duas na noturna.
 - `preferencias_calendario`: define se o valor numérico aparece sempre ou sob demanda.
 - `operacoes_escala`: registra combinação 12x36 e substituição explícita por cobertura 24h.
+- `encerrar_escala_assistencia`: encerra a configuração, preserva o histórico e remove somente
+  espaços futuros sem profissional confirmado.
 - `coberturas_familiares_espaco` e `observacoes_espaco_escala`: mantêm familiar e observação como
   entidades auditáveis, preservando compatibilidade com os campos legados durante a migração.
 - `auditoria_espacos_escala`: histórico de familiar, desativação, reativação e observações.
@@ -266,6 +280,15 @@ escalas_assistencia
   relacionam cada escolha revisada ao espaço e ao convite criado.
 - `escala_auditoria`: log imutável de inserção, alteração e exclusão de `plantoes`. A tabela não é
   exposta diretamente; a RPC de consulta remove valores financeiros e aplica o vínculo do gestor.
+- `vinculos_gestor_paciente`: recorte de acesso do gestor para uma pessoa assistida específica.
+- `configuracoes_casa_escala`: modalidade, dias, horários, valor e pagador padrão da casa.
+- `competencias_escala`: mês operacional imutavelmente ligado ao snapshot da configuração e aos
+  estados `rascunho`, `publicada` ou `encerrada`.
+- `espacos_escala.competencia_id` e `origem`: relacionam cada necessidade à competência e distinguem
+  os espaços padrão dos plantões extras, sem duplicar `plantoes`.
+- `condicoes_operacionais_plantao`: pagador operacional, destinatário da nota, transporte e
+  observações; não armazena cobrança, split, carteira ou repasse.
+- `confirmacoes_risco_gestao`: comprova a ciência explícita para projeções acima do limite recomendado.
 
 Restrições GiST impedem sobreposição de espaços e de plantões ativos para o mesmo paciente.
 Triggers adicionais impedem cobertura 24h concorrente, terceiro participante em 12x36 e gravações
@@ -277,6 +300,13 @@ As RPCs operacionais do gestor são `listar_plantoes_semana_gestao`,
 `listar_espacos_fechamento_gestao`, `atualizar_necessidade_espaco_gestor`,
 `registrar_disponibilidade_gestor`, `confirmar_risco_limite_semanal` e
 `listar_auditoria_gestao`. Todas validam o papel e, para gestor, vínculo familiar ativo no banco.
+
+As RPCs da gestão mensal são `listar_casas_gestao_mensal`,
+`salvar_configuracao_casa_gestao`, `gerar_competencia_escala_gestao`,
+`listar_espacos_gestao_mensal`, `publicar_competencia_escala_gestao`,
+`criar_espaco_extra_gestao` e `atribuir_plantoes_gestao_mensal`. Todas reaproveitam
+`espacos_escala` e `plantoes`, verificam vínculo por paciente no banco e operam no fuso
+`America/Sao_Paulo`.
 
 ### 4.6 `convites_plantao`
 
@@ -599,7 +629,40 @@ listas_profissionais_itens (
 )
 ```
 
+### Gestão mensal por casa
+
+As migrations `20261020100000_gestao_escala_mensal.sql`,
+`20261020110000_limite_total_gestao_mensal.sql` e
+`20261021100000_edicao_auditoria_gestao_mensal.sql` acrescentam, sem substituir `plantoes`:
+
+- `vinculos_gestor_paciente`: autorização por casa, incluindo vínculos específicos de supervisor;
+- `configuracoes_casa_escala`: modalidade, dias, horários, valor e pagador padrão;
+- `competencias_escala`: fotografia mensal publicável da configuração;
+- `condicoes_operacionais_plantao`: pagador, nota, transporte e observações do plantão;
+- `confirmacoes_risco_gestao`: ciência explícita das exceções semanais;
+- colunas de competência, motivo e campos alterados em `escala_auditoria`.
+
+As operações de atribuir, editar e cancelar são transacionais e autorizadas novamente no banco.
+O vínculo do pagador com a família da pessoa assistida é validado por trigger. A auditoria é
+acrescentada por funções `SECURITY DEFINER`; os papéis da aplicação não possuem `UPDATE` ou
+`DELETE` nessa tabela.
+
 ---
+
+## 4.1. Admissão empresarial sem login
+
+O cadastro presencial da empresa é separado do perfil público:
+
+- `profissionais_empresa` guarda a identidade operacional e aceita `usuario_id` nulo;
+- `entrevistas_admissao` mantém rascunho, controle de versão, parecer e consentimento;
+- `entrevistas_admissao_sensiveis` isola saúde, hábitos, religião e dados familiares;
+- `historico_entrevistas` registra toda gravação e finalização;
+- `anexos_entrevista` referencia o bucket privado `entrevistas-admissao`.
+
+A função `usuario_pode_gerir_admissoes()` restringe tabelas, RPCs e Storage a `admin` e
+`gestor_escala` com cargo `supervisora_enfermagem`. O CPF não pode existir simultaneamente em
+`cpfs_usuarios` e `profissionais_empresa`. O futuro vínculo com uma conta deve preencher
+`usuario_id`, sem criar um novo registro ou apagar o histórico empresarial.
 
 ## 5. Gerenciamento de migrations
 

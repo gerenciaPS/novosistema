@@ -235,11 +235,12 @@ Manifestação de interesse **não** confirma plantão. Ela apenas informa que o
 - Uma cobertura 12x36 solo ocupa uma alternância da faixa diurna ou noturna. Duas alternâncias
   complementares da mesma faixa são consolidadas como uma única cobertura 12x36 com dois
   profissionais; a confirmação de um terceiro profissional na faixa é bloqueada no banco.
-- Uma cobertura 24 horas é exclusiva durante sua vigência. Ela gera dois espaços por dia, mas
-  impede qualquer outra escala do paciente no período. Se já existirem escalas, a família recebe
-  uma prévia com escalas, plantões, profissionais e valores afetados e precisa confirmar a
-  substituição explicitamente. Contratos ativos devem ser cancelados pelo fluxo contratual antes
-  da conclusão da substituição.
+- Uma pessoa assistida possui no máximo uma configuração de escala ativa em cada período. Qualquer
+  sobreposição de vigência é bloqueada no backend e no banco, independentemente do tipo ou turno.
+  Uma cobertura 24 horas continua gerando dois espaços por dia dentro dessa única configuração.
+- Encerrar uma escala preserva ocorrências históricas e remove apenas espaços futuros sem
+  contratação. Se houver profissional confirmado, o encerramento é bloqueado até a conclusão do
+  fluxo contratual de cancelamento.
 - Cada bloco informa seu valor previsto por ícone. A família escolhe entre valor sempre visível ou
   sob demanda e pode selecionar vários blocos para somar valores e horas.
 - O backend retorna `coberturaPendente`; blocos vagos ou ainda sem confirmação usam borda, texto e
@@ -257,7 +258,9 @@ Manifestação de interesse **não** confirma plantão. Ela apenas informa que o
   autorização é aplicada na API e cada concessão ou revogação fica registrada.
 - O gestor trabalha com cuidadores, técnicos de enfermagem e enfermeiros. Profissionais assistentes
   não participam da escala regular.
-- O gestor não acessa cobrança, split, repasse, valor do plantão ou documento do pagador.
+- O gestor não acessa cobrança, split, repasse, conta bancária nem documentos fiscais do pagador.
+  Na gestão mensal, ele acessa somente os valores operacionais necessários para montar a escala:
+  valor combinado do plantão, responsável pelo pagamento, destinatário da nota e transporte.
 - O pagador é sempre explícito: família/CPF ou empresa/CNPJ. A Presença Saúde permanece pendente e
   inativa até o administrador cadastrar os dados oficiais da empresa.
 - O limite operacional é por par `(profissional, pagador)`, de segunda a domingo. Somente plantões
@@ -275,6 +278,19 @@ Manifestação de interesse **não** confirma plantão. Ela apenas informa que o
   pré-marcadas para revisão humana. Ao salvar, as escolhas viram convites não confirmados.
 - Toda criação, edição ou exclusão de plantão é auditada com ator, horário e estados anterior/novo.
   A consulta do gestor é limitada às famílias com vínculo ativo.
+- A supervisora de enfermagem usa o mesmo tipo de conta restrita `gestor_escala`, identificado por
+  `perfis_gestor_escala.cargo = 'supervisora_enfermagem'`; isso não cria cadastro público nem amplia
+  acesso clínico ou financeiro.
+- O vínculo pode ser refinado por pessoa assistida. O vínculo gestor–paciente prevalece para a
+  gestão mensal e impede que uma casa não autorizada apareça na grade.
+- Cada casa possui configuração própria de modalidade, dias, horários, valor e pagador padrão. A
+  competência mensal começa como rascunho, gera espaços reais em `espacos_escala` e só depois é
+  publicada.
+- Atribuições em lote continuam criando convites no ciclo oficial de `plantoes`; não confirmam o
+  profissional automaticamente. Alteração após publicação exige motivo e fica auditada.
+- O limite absoluto operacional é de quatro plantões confirmados por profissional na mesma semana.
+  A partir de dois confirmados para o mesmo pagador, uma nova projeção exige ciência explícita. Um
+  conflito real de horário continua bloqueado no banco.
 
 ### Negociação
 
@@ -549,6 +565,18 @@ Canal preferencial: configurável pelo usuário (default: plataforma + email). N
 - Check-in, prontuário e check-out são um único fluxo inseparável.
 - Sempre que não houver profissionais disponíveis, o sistema deve orientar o usuário e oferecer alternativas.
 - Toda regra crítica deve preservar o posicionamento jurídico de marketplace.
+
+---
+
+## 15. Profissionais internos cadastrados pela empresa
+
+- Administração e supervisora de enfermagem podem cadastrar profissionais entrevistados presencialmente.
+- Esses profissionais não precisam de login, foto ou vídeo nesta etapa; a foto continua opcional.
+- O cadastro interno não torna o profissional visível na busca pública e não altera o onboarding do marketplace.
+- Dados sensíveis da entrevista são acessíveis somente à administração e às supervisoras.
+- O profissional poderá receber uma conta futuramente por vínculo explícito, preservando a ficha e o histórico.
+- Somente a finalização exige nome, CPF válido, nascimento, celular, parecer e consentimento; rascunhos podem ficar incompletos.
+- Um CPF já existente deve abrir/indicar o cadastro correspondente, nunca criar uma segunda identidade.
 
 ---
 

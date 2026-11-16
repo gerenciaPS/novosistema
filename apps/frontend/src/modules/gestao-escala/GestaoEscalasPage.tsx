@@ -14,6 +14,8 @@ import { getApiErrorMessage } from '@/lib/auth-api';
 import { useAuthStore } from '@/stores/auth-store';
 import { DisponibilidadeGestaoTab } from './DisponibilidadeGestaoTab';
 import { GestaoEscalaExportDialog } from './GestaoEscalaExportDialog';
+import { GestaoMensalTab } from './GestaoMensalTab';
+import { ProfissionaisEmpresaTab } from './ProfissionaisEmpresaTab';
 import { SemanaGestaoGrid } from './SemanaGestaoGrid';
 import {
   buscarSemanaGestao,
@@ -25,7 +27,7 @@ import {
 import { dataParam, moverSemana, segundaDaSemana } from './semana-gestao-date';
 import './gestao-escala-approved.css';
 
-type Tab = 'calendario' | 'disponibilidade';
+type Tab = 'calendario' | 'mensal' | 'disponibilidade' | 'empresa';
 
 interface InviteSelection {
   data: string;
@@ -586,7 +588,7 @@ export function GestaoEscalasPage() {
   const semana = useQuery({
     queryKey: ['semana-gestao-escala', inicioParam, visao],
     queryFn: () => buscarSemanaGestao(inicioParam, visao),
-    enabled: usuario?.tipo === 'gestor_escala',
+    enabled: usuario?.tipo === 'gestor_escala' || usuario?.tipo === 'admin',
   });
   const confirmarRisco = useMutation({
     mutationFn: confirmarRiscoSemanal,
@@ -604,7 +606,7 @@ export function GestaoEscalasPage() {
     },
   });
   if (!usuario) return <Navigate replace to="/login" />;
-  if (usuario.tipo !== 'gestor_escala') return <Navigate replace to="/painel" />;
+  if (!['gestor_escala', 'admin'].includes(usuario.tipo)) return <Navigate replace to="/painel" />;
   const professionals = semana.data?.profissionais ?? [];
   const payerList = pagadores.data ?? [];
   function changeView(value: 'profissional' | 'pagador') {
@@ -638,25 +640,43 @@ export function GestaoEscalasPage() {
           </button>
           <button
             className="scale-approved-tab"
+            data-active={aba === 'mensal'}
+            type="button"
+            onClick={() => setAba('mensal')}
+          >
+            🏠 Gestão mensal
+          </button>
+          <button
+            className="scale-approved-tab"
             data-active={aba === 'disponibilidade'}
             type="button"
             onClick={() => setAba('disponibilidade')}
           >
             💬 Disponibilidade
           </button>
+          <button
+            className="scale-approved-tab"
+            data-active={aba === 'empresa'}
+            type="button"
+            onClick={() => setAba('empresa')}
+          >
+            🏢 Empresa
+          </button>
         </nav>
       </header>
-      <div className="scale-approved-layout">
-        <Sidebar
-          pagadores={payerList}
-          profissionais={professionals}
-          selectedPayerIds={selectedPayerIds}
-          selectedProfessionalIds={selectedProfessionalIds}
-          showInfo={(title, text) => setInfo({ title, text })}
-          togglePayer={(id) => toggleId(id, setSelectedPayerIds)}
-          toggleProfessional={(id) => toggleId(id, setSelectedProfessionalIds)}
-          visao={visao}
-        />
+      <div className="scale-approved-layout" data-full={aba === 'empresa'}>
+        {aba !== 'empresa' && (
+          <Sidebar
+            pagadores={payerList}
+            profissionais={professionals}
+            selectedPayerIds={selectedPayerIds}
+            selectedProfessionalIds={selectedProfessionalIds}
+            showInfo={(title, text) => setInfo({ title, text })}
+            togglePayer={(id) => toggleId(id, setSelectedPayerIds)}
+            toggleProfessional={(id) => toggleId(id, setSelectedProfessionalIds)}
+            visao={visao}
+          />
+        )}
         <main className="min-w-0">
           {aba === 'calendario' ? (
             <>
@@ -684,8 +704,12 @@ export function GestaoEscalasPage() {
                 visao={visao}
               />
             </>
-          ) : (
+          ) : aba === 'mensal' ? (
+            <GestaoMensalTab payers={payerList} professionals={professionals} />
+          ) : aba === 'disponibilidade' ? (
             <DisponibilidadeGestaoTab pagadores={payerList} profissionais={professionals} />
+          ) : (
+            <ProfissionaisEmpresaTab />
           )}
         </main>
       </div>

@@ -1,12 +1,20 @@
 import type {
+  AtribuicaoMensalResultado,
+  AtribuirPlantoesMensaisBody,
+  CancelarPlantaoMensalBody,
   AtualizarCompartilhamentoGestorBody,
   AtualizarPagadorEmpresaBody,
   AuditoriaGestaoQuery,
   AceiteRiscoSemanal,
+  CasaGestaoMensal,
   ConvidarGestorEscalaBody,
   ConviteGestorEscala,
   ConviteGestorCriado,
   CriarConviteGestorBody,
+  CriarEspacoExtraBody,
+  EditarEspacoMensalBody,
+  EspacoGestaoMensal,
+  HistoricoEspacoGestao,
   EspacoFechamentoMes,
   FechamentoMesQuery,
   CriarVinculoGestorBody,
@@ -16,11 +24,70 @@ import type {
   RegistroAuditoriaGestao,
   SemanaGestaoEscala,
   SemanaGestaoQuery,
+  SalvarConfiguracaoCasaBody,
   Usuario,
   VinculoGestorFamilia,
+  VincularGestorPacienteBody,
 } from '@quero-cuidar/shared';
 
 export interface GestaoEscalaServiceContract {
+  listarCasasMensais: (usuario: Usuario, accessToken: string) => Promise<CasaGestaoMensal[]>;
+  salvarConfiguracaoCasa: (
+    usuario: Usuario,
+    accessToken: string,
+    pacienteId: string,
+    input: SalvarConfiguracaoCasaBody,
+  ) => Promise<{ id: string }>;
+  gerarCompetencia: (
+    usuario: Usuario,
+    accessToken: string,
+    pacienteId: string,
+    mes: string,
+  ) => Promise<{ id: string }>;
+  listarEspacosMensais: (
+    usuario: Usuario,
+    accessToken: string,
+    pacienteId: string,
+    mes: string,
+  ) => Promise<EspacoGestaoMensal[]>;
+  publicarCompetencia: (
+    usuario: Usuario,
+    accessToken: string,
+    competenciaId: string,
+  ) => Promise<{ id: string }>;
+  criarEspacoExtra: (
+    usuario: Usuario,
+    accessToken: string,
+    competenciaId: string,
+    input: CriarEspacoExtraBody,
+  ) => Promise<{ id: string }>;
+  atribuirPlantoesMensais: (
+    usuario: Usuario,
+    accessToken: string,
+    input: AtribuirPlantoesMensaisBody,
+  ) => Promise<AtribuicaoMensalResultado>;
+  editarEspacoMensal: (
+    usuario: Usuario,
+    accessToken: string,
+    espacoId: string,
+    input: EditarEspacoMensalBody,
+  ) => Promise<{ id: string }>;
+  cancelarPlantaoMensal: (
+    usuario: Usuario,
+    accessToken: string,
+    plantaoId: string,
+    input: CancelarPlantaoMensalBody,
+  ) => Promise<{ id: string }>;
+  listarHistoricoEspaco: (
+    usuario: Usuario,
+    accessToken: string,
+    espacoId: string,
+  ) => Promise<HistoricoEspacoGestao[]>;
+  vincularGestorPaciente: (
+    usuario: Usuario,
+    accessToken: string,
+    input: VincularGestorPacienteBody,
+  ) => Promise<{ id: string }>;
   convidarGestor: (
     usuario: Usuario,
     input: ConvidarGestorEscalaBody,
@@ -31,11 +98,7 @@ export interface GestaoEscalaServiceContract {
     accessToken: string,
     input: CriarVinculoGestorBody,
   ) => Promise<VinculoGestorFamilia>;
-  revogarVinculo: (
-    usuario: Usuario,
-    accessToken: string,
-    vinculoId: string,
-  ) => Promise<void>;
+  revogarVinculo: (usuario: Usuario, accessToken: string, vinculoId: string) => Promise<void>;
   atualizarCompartilhamento: (
     usuario: Usuario,
     accessToken: string,

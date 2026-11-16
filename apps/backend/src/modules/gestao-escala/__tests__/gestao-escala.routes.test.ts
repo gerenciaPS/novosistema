@@ -43,6 +43,20 @@ function usuario(tipo: Usuario['tipo']): Usuario {
 
 function service(): GestaoEscalaServiceContract {
   return {
+    listarCasasMensais: vi.fn(async () => []),
+    salvarConfiguracaoCasa: vi.fn(async () => ({ id: ids.vinculo })),
+    gerarCompetencia: vi.fn(async () => ({ id: ids.vinculo })),
+    listarEspacosMensais: vi.fn(async () => []),
+    publicarCompetencia: vi.fn(async () => ({ id: ids.vinculo })),
+    criarEspacoExtra: vi.fn(async () => ({ id: ids.vinculo })),
+    atribuirPlantoesMensais: vi.fn(async (_usuario, _token, input) => ({
+      plantaoIds: input.espacoIds,
+      quantidade: input.espacoIds.length,
+    })),
+    editarEspacoMensal: vi.fn(async (_usuario, _token, espacoId) => ({ id: espacoId })),
+    cancelarPlantaoMensal: vi.fn(async (_usuario, _token, plantaoId) => ({ id: plantaoId })),
+    listarHistoricoEspaco: vi.fn(async () => []),
+    vincularGestorPaciente: vi.fn(async () => ({ id: ids.vinculo })),
     convidarGestor: vi.fn(async (_usuario, input) => ({
       usuarioId: ids.gestor,
       email: input.email,
@@ -126,6 +140,29 @@ describe('rotas de gestao de escala', () => {
     expect(family.service.convidarGestor).not.toHaveBeenCalled();
   });
 
+  it('permite ao gestor configurar uma casa e gerar a competencia mensal', async () => {
+    const context = app('gestor_escala');
+    const patientId = '2237c90e-c84b-41db-90f9-1db0ae98ecf4';
+    const config = await request(context.app)
+      .put(`/api/v1/gestao-escalas/mensal/casas/${patientId}/configuracao`)
+      .send({
+        modalidade: 'vinte_quatro_horas',
+        diasSemana: [0, 1, 2, 3, 4, 5, 6],
+        horarioDiaInicio: '07:00',
+        horarioDiaFim: '19:00',
+        horarioNoiteInicio: '19:00',
+        horarioNoiteFim: '07:00',
+        valorPadrao: 200,
+        pagadorPadraoId: null,
+      });
+    expect(config.status).toBe(200);
+    const generated = await request(context.app)
+      .post(`/api/v1/gestao-escalas/mensal/casas/${patientId}/competencias`)
+      .send({ mes: '2026-10-01' });
+    expect(generated.status).toBe(201);
+    expect(context.service.gerarCompetencia).toHaveBeenCalled();
+  });
+
   it('permite que a familia vincule gestor e altere uma categoria', async () => {
     const context = app('familia');
     expect(
@@ -142,6 +179,33 @@ describe('rotas de gestao de escala', () => {
     expect(response.body.data.contatoEndereco).toBe(true);
   });
 
+  it('permite editar, consultar historico e cancelar um plantao mensal', async () => {
+    const context = app('gestor_escala');
+    const espacoId = '2237c90e-c84b-41db-90f9-1db0ae98ecf4';
+    const plantaoId = 'f44c620d-30a5-45cf-9d83-bad9b1fc44d4';
+    const edit = await request(context.app)
+      .patch(`/api/v1/gestao-escalas/mensal/espacos/${espacoId}`)
+      .send({
+        plantaoId,
+        inicio: '2026-10-21T10:00:00-03:00',
+        fim: '2026-10-21T22:00:00-03:00',
+        valor: 250,
+        observacoes: 'Horário ajustado',
+      });
+    expect(edit.status).toBe(200);
+    expect(
+      (
+        await request(context.app).get(
+          `/api/v1/gestao-escalas/mensal/espacos/${espacoId}/historico`,
+        )
+      ).status,
+    ).toBe(200);
+    const cancel = await request(context.app)
+      .post(`/api/v1/gestao-escalas/mensal/plantoes/${plantaoId}/cancelar`)
+      .send({ motivoCodigo: 'alteracao_demanda', motivoTexto: 'Casa sem necessidade nesta data.' });
+    expect(cancel.status).toBe(200);
+  });
+
   it('lista os vinculos para o gestor autenticado', async () => {
     const context = app('gestor_escala');
     const response = await request(context.app).get('/api/v1/gestao-escalas/vinculos');
@@ -151,12 +215,10 @@ describe('rotas de gestao de escala', () => {
 
   it('permite ao gestor convidar um profissional para um espaco existente', async () => {
     const context = app('gestor_escala');
-    const response = await request(context.app)
-      .post('/api/v1/gestao-escalas/convites')
-      .send({
-        espacoId: '2237c90e-c84b-41db-90f9-1db0ae98ecf4',
-        profissionalId: '08843cf4-2b4a-482c-80da-33d2ea1d1da5',
-      });
+    const response = await request(context.app).post('/api/v1/gestao-escalas/convites').send({
+      espacoId: '2237c90e-c84b-41db-90f9-1db0ae98ecf4',
+      profissionalId: '08843cf4-2b4a-482c-80da-33d2ea1d1da5',
+    });
     expect(response.status).toBe(201);
     expect(response.body.data.status).toBe('convite_enviado');
     expect(context.service.criarConvite).toHaveBeenCalled();
@@ -164,12 +226,10 @@ describe('rotas de gestao de escala', () => {
 
   it('impede a familia de usar a rota operacional do gestor', async () => {
     const context = app('familia');
-    const response = await request(context.app)
-      .post('/api/v1/gestao-escalas/convites')
-      .send({
-        espacoId: '2237c90e-c84b-41db-90f9-1db0ae98ecf4',
-        profissionalId: '08843cf4-2b4a-482c-80da-33d2ea1d1da5',
-      });
+    const response = await request(context.app).post('/api/v1/gestao-escalas/convites').send({
+      espacoId: '2237c90e-c84b-41db-90f9-1db0ae98ecf4',
+      profissionalId: '08843cf4-2b4a-482c-80da-33d2ea1d1da5',
+    });
     expect(response.status).toBe(403);
     expect(context.service.criarConvite).not.toHaveBeenCalled();
   });

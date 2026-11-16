@@ -16,3 +16,6 @@ export * from './notificacao';
 export * from './usuario';
 export * from './calendario';
 export * from './gestao-escala';
+export * from './gestao-escala-mensal';
+export * from './admissao-profissional';
+export * from './cadastro-empresa';

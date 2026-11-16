@@ -1,5 +1,6 @@
 /* eslint-disable max-lines */
 import {
+  CriarEscalaAssistenciaBodySchema,
   CalendarioAssistenciaSchema,
   ERROR_CODES,
   EscalaAssistenciaSchema,
@@ -10,6 +11,7 @@ import {
   ResumoCalendarioSchema,
   type AtualizarObservacaoEspacoBody,
   type AtualizarHorarioEspacoBody,
+  type AtivarEscalaAssistenciaBody,
   type CalendarioQuery,
   type CriarEscalaAssistenciaBody,
   type DesativarEspacoBody,
@@ -128,6 +130,20 @@ function dadosIndisponiveis() {
 
 // eslint-disable-next-line complexity
 function mapearErroAcao(message: string) {
+  if (message.includes('escala_ativa_nao_excluivel')) {
+    return new AppError(
+      ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
+      'Encerre a escala antes de excluí-la.',
+      409,
+    );
+  }
+  if (message.includes('escala_periodo_sobreposto')) {
+    return new AppError(
+      ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
+      'Já existe uma escala ativa para esta pessoa no período informado. Encerre ou edite a escala vigente antes de criar outra.',
+      409,
+    );
+  }
   if (message.includes('limite_profissionais_escala_atingido')) {
     return new AppError(
       ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
@@ -239,6 +255,12 @@ function arredondar(valor: number) {
 
 function dataEmMilissegundos(data: string) {
   return new Date(`${data}T12:00:00-03:00`).getTime();
+}
+
+function dataSomada(data: string, quantidadeDias: number) {
+  const valor = new Date(`${data}T12:00:00-03:00`);
+  valor.setUTCDate(valor.getUTCDate() + quantidadeDias);
+  return valor.toISOString().slice(0, 10);
 }
 
 function periodosSobrepostos(inicioA: string, fimA: string | null, inicioB: string, fimB: string) {
@@ -607,6 +629,13 @@ export class CalendarioService implements CalendarioServiceContract {
       }
     }
 
+    if (acao === 'criar' && ativas.length > 0) {
+      acao = 'bloqueada';
+      impactadas = ativas;
+      mensagem =
+        'Já existe uma escala ativa neste período. Encerre ou edite a escala vigente antes de criar outra.';
+    }
+
     const idsImpactados = impactadas.map((escala) => escala.id);
     const inicioIso = `${input.dataInicio}T00:00:00-03:00`;
     const { data: espacosData, error: espacosError } = idsImpactados.length
@@ -850,6 +879,14 @@ export class CalendarioService implements CalendarioServiceContract {
     input: CriarEscalaAssistenciaBody,
   ) {
     garantirFamilia(usuario);
+    const escalaAtual = await this.buscarEscala(usuario, accessToken, pacienteId, escalaId);
+    if (escalaAtual.status === 'encerrada') {
+      throw new AppError(
+        ERROR_CODES.PLANTAO_TRANSICAO_INVALIDA,
+        'A escala está encerrada. Use a ação “Ativar esta escala” para iniciar uma nova vigência.',
+        409,
+      );
+    }
     const gerada = gerarOcorrenciasEscala(input);
     if (gerada.ocorrencias.length === 0 || gerada.ocorrencias.length > 800) {
       throw new AppError(
@@ -882,6 +919,83 @@ export class CalendarioService implements CalendarioServiceContract {
       configuracao,
       quantidadeEspacos: gerada.ocorrencias.length,
     });
+  }
+
+  async encerrarEscala(
+    usuario: Usuario,
+    accessToken: string,
+    pacienteId: string,
+    escalaId: string,
+  ) {
+    garantirFamilia(usuario);
+    const { data, error } = await supabaseAuth(accessToken).rpc('encerrar_escala_assistencia', {
+      p_escala_id: escalaId,
+      p_paciente_id: pacienteId,
+    });
+    if (error || typeof data !== 'string')
+      throw error ? mapearErroAcao(error.message) : dadosIndisponiveis();
+    return { id: data };
+  }
+
+  async ativarEscala(
+    usuario: Usuario,
+    accessToken: string,
+    pacienteId: string,
+    escalaId: string,
+    input: AtivarEscalaAssistenciaBody,
+  ) {
+    garantirFamilia(usuario);
+    const escala = await this.buscarEscala(usuario, accessToken, pacienteId, escalaId);
+    const configuracaoAnterior = CriarEscalaAssistenciaBodySchema.parse(escala.configuracao);
+    const fimAnterior = configuracaoAnterior.dataFim ?? escala.dataFim ?? escala.dataInicio;
+    const duracaoDias = Math.max(
+      0,
+      Math.round(
+        (dataEmMilissegundos(fimAnterior) - dataEmMilissegundos(configuracaoAnterior.dataInicio)) /
+          86_400_000,
+      ),
+    );
+    const configuracaoAtiva = CriarEscalaAssistenciaBodySchema.parse({
+      ...configuracaoAnterior,
+      dataInicio: input.dataInicio,
+      dataFim: dataSomada(input.dataInicio, duracaoDias),
+      escalasSubstituir: [],
+      combinarComEscalaId: undefined,
+    });
+    const gerada = gerarOcorrenciasEscala(configuracaoAtiva);
+    const configuracao = configuracaoSemComandos(configuracaoAtiva, gerada.dataFimGerada);
+    const { data, error } = await supabaseAuth(accessToken).rpc('ativar_escala_assistencia', {
+      p_escala_id: escalaId,
+      p_paciente_id: pacienteId,
+      p_data_inicio: configuracaoAtiva.dataInicio,
+      p_data_fim: configuracaoAtiva.dataFim ?? null,
+      p_configuracao: configuracao,
+      p_ocorrencias: gerada.ocorrencias,
+    });
+    if (error || typeof data !== 'string')
+      throw error ? mapearErroAcao(error.message) : dadosIndisponiveis();
+    return EscalaAssistenciaSchema.parse({
+      id: data,
+      pacienteId,
+      nome: escala.nome,
+      tipo: escala.tipo,
+      dataInicio: configuracaoAtiva.dataInicio,
+      dataFim: configuracaoAtiva.dataFim ?? null,
+      status: 'ativa',
+      configuracao,
+      quantidadeEspacos: gerada.ocorrencias.length,
+    });
+  }
+
+  async excluirEscala(usuario: Usuario, accessToken: string, pacienteId: string, escalaId: string) {
+    garantirFamilia(usuario);
+    const { data, error } = await supabaseAuth(accessToken).rpc('excluir_escala_assistencia', {
+      p_escala_id: escalaId,
+      p_paciente_id: pacienteId,
+    });
+    if (error || typeof data !== 'string')
+      throw error ? mapearErroAcao(error.message) : dadosIndisponiveis();
+    return { id: data };
   }
 
   async escalarFamiliar(

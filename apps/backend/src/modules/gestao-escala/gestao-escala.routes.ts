@@ -1,17 +1,29 @@
+/* eslint-disable max-lines */
 import {
+  AtribuirPlantoesMensaisBodySchema,
+  CancelarPlantaoMensalBodySchema,
   AtualizarCompartilhamentoGestorBodySchema,
   AtualizarPagadorEmpresaBodySchema,
   AtualizarNecessidadeEspacoBodySchema,
   AuditoriaGestaoQuerySchema,
   ConvidarGestorEscalaBodySchema,
   ConfirmarRiscoSemanalBodySchema,
+  CompetenciaGestaoParamSchema,
   CriarConviteGestorBodySchema,
+  CriarEspacoExtraBodySchema,
+  EditarEspacoMensalBodySchema,
   CriarVinculoGestorBodySchema,
   EspacoFechamentoIdParamSchema,
+  EspacoGestaoParamSchema,
   FechamentoMesQuerySchema,
+  MesGestaoQuerySchema,
+  PacienteGestaoParamSchema,
+  PlantaoGestaoParamSchema,
   RegistrarDisponibilidadeBodySchema,
+  SalvarConfiguracaoCasaBodySchema,
   SemanaGestaoQuerySchema,
   VinculoGestorIdParamSchema,
+  VincularGestorPacienteBodySchema,
   type Usuario,
 } from '@quero-cuidar/shared';
 import { Router, type RequestHandler } from 'express';
@@ -29,6 +41,164 @@ export function createGestaoEscalaRoutes(
 ) {
   const router = Router();
   router.use('/gestao-escalas', authenticate);
+
+  router.get(
+    '/gestao-escalas/mensal/casas',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (_req, res) => {
+      const data = await service.listarCasasMensais(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.put(
+    '/gestao-escalas/mensal/casas/:pacienteId/configuracao',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const { pacienteId } = PacienteGestaoParamSchema.parse(req.params);
+      const data = await service.salvarConfiguracaoCasa(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        pacienteId,
+        SalvarConfiguracaoCasaBodySchema.parse(req.body),
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.post(
+    '/gestao-escalas/mensal/casas/:pacienteId/competencias',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const { pacienteId } = PacienteGestaoParamSchema.parse(req.params);
+      const { mes } = MesGestaoQuerySchema.parse(req.body);
+      const data = await service.gerarCompetencia(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        pacienteId,
+        mes,
+      );
+      res.status(201).json({ data });
+    }),
+  );
+
+  router.get(
+    '/gestao-escalas/mensal/casas/:pacienteId/espacos',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const { pacienteId } = PacienteGestaoParamSchema.parse(req.params);
+      const { mes } = MesGestaoQuerySchema.parse(req.query);
+      const data = await service.listarEspacosMensais(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        pacienteId,
+        mes,
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.post(
+    '/gestao-escalas/mensal/competencias/:competenciaId/publicar',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const { competenciaId } = CompetenciaGestaoParamSchema.parse(req.params);
+      const data = await service.publicarCompetencia(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        competenciaId,
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.post(
+    '/gestao-escalas/mensal/competencias/:competenciaId/extras',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const { competenciaId } = CompetenciaGestaoParamSchema.parse(req.params);
+      const data = await service.criarEspacoExtra(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        competenciaId,
+        CriarEspacoExtraBodySchema.parse(req.body),
+      );
+      res.status(201).json({ data });
+    }),
+  );
+
+  router.post(
+    '/gestao-escalas/mensal/atribuicoes',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const data = await service.atribuirPlantoesMensais(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        AtribuirPlantoesMensaisBodySchema.parse(req.body),
+      );
+      res.status(201).json({ data });
+    }),
+  );
+
+  router.patch(
+    '/gestao-escalas/mensal/espacos/:espacoId',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const { espacoId } = EspacoGestaoParamSchema.parse(req.params);
+      const data = await service.editarEspacoMensal(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        espacoId,
+        EditarEspacoMensalBodySchema.parse(req.body),
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.get(
+    '/gestao-escalas/mensal/espacos/:espacoId/historico',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const { espacoId } = EspacoGestaoParamSchema.parse(req.params);
+      const data = await service.listarHistoricoEspaco(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        espacoId,
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.post(
+    '/gestao-escalas/mensal/plantoes/:plantaoId/cancelar',
+    requireUserTypes('gestor_escala', 'admin'),
+    asyncRoute(async (req, res) => {
+      const { plantaoId } = PlantaoGestaoParamSchema.parse(req.params);
+      const data = await service.cancelarPlantaoMensal(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        plantaoId,
+        CancelarPlantaoMensalBodySchema.parse(req.body),
+      );
+      res.json({ data });
+    }),
+  );
+
+  router.post(
+    '/gestao-escalas/mensal/vinculos-paciente',
+    requireUserTypes('admin'),
+    asyncRoute(async (req, res) => {
+      const data = await service.vincularGestorPaciente(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        VincularGestorPacienteBodySchema.parse(req.body),
+      );
+      res.status(201).json({ data });
+    }),
+  );
 
   router.post(
     '/gestao-escalas/gestores/convidar',

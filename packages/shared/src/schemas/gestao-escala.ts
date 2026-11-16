@@ -12,11 +12,13 @@ export const StatusVinculoGestorSchema = z.enum(['ativo', 'revogado']);
 export const TipoPagadorEscalaSchema = z.enum(['empresa', 'familia']);
 export const StatusPagadorEscalaSchema = z.enum(['pendente', 'ativo', 'inativo']);
 export const VisaoSemanalGestaoSchema = z.enum(['profissional', 'pagador']);
+export const CargoGestorEscalaSchema = z.enum(['gestor_escala', 'supervisora_enfermagem']);
 const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Informe uma data valida');
 
 export const ConvidarGestorEscalaBodySchema = z.object({
   email: EmailSchema,
   nomeCompleto: z.string().trim().min(3).max(160),
+  cargo: CargoGestorEscalaSchema.default('gestor_escala'),
 });
 
 export const CriarVinculoGestorBodySchema = z.object({
@@ -77,16 +79,18 @@ export const RegistrarDisponibilidadeBodySchema = z.object({
   aceitarRiscoDuracao: z.boolean().default(false),
 });
 
-export const AuditoriaGestaoQuerySchema = z.object({
-  inicio: DateSchema,
-  fim: DateSchema,
-  profissionalId: z.string().uuid().optional(),
-  pagadorId: z.string().uuid().optional(),
-  atorId: z.string().uuid().optional(),
-}).refine((value) => value.fim >= value.inicio, {
-  path: ['fim'],
-  message: 'A data final deve ser igual ou posterior a inicial.',
-});
+export const AuditoriaGestaoQuerySchema = z
+  .object({
+    inicio: DateSchema,
+    fim: DateSchema,
+    profissionalId: z.string().uuid().optional(),
+    pagadorId: z.string().uuid().optional(),
+    atorId: z.string().uuid().optional(),
+  })
+  .refine((value) => value.fim >= value.inicio, {
+    path: ['fim'],
+    message: 'A data final deve ser igual ou posterior a inicial.',
+  });
 
 export const ConviteGestorEscalaSchema = z.object({
   usuarioId: z.string().uuid(),
@@ -216,9 +220,7 @@ export const AceiteRiscoSemanalSchema = z.object({
   confirmadoEm: z.string().datetime({ offset: true }),
 });
 
-export type CategoriaCompartilhamentoGestor = z.infer<
-  typeof CategoriaCompartilhamentoGestorSchema
->;
+export type CategoriaCompartilhamentoGestor = z.infer<typeof CategoriaCompartilhamentoGestorSchema>;
 export type ConvidarGestorEscalaBody = z.infer<typeof ConvidarGestorEscalaBodySchema>;
 export type CriarVinculoGestorBody = z.infer<typeof CriarVinculoGestorBodySchema>;
 export type AtualizarCompartilhamentoGestorBody = z.infer<
@@ -238,9 +240,7 @@ export type CriarConviteGestorBody = z.infer<typeof CriarConviteGestorBodySchema
 export type ConviteGestorCriado = z.infer<typeof ConviteGestorCriadoSchema>;
 export type FechamentoMesQuery = z.infer<typeof FechamentoMesQuerySchema>;
 export type EspacoFechamentoMes = z.infer<typeof EspacoFechamentoMesSchema>;
-export type AtualizarNecessidadeEspacoBody = z.infer<
-  typeof AtualizarNecessidadeEspacoBodySchema
->;
+export type AtualizarNecessidadeEspacoBody = z.infer<typeof AtualizarNecessidadeEspacoBodySchema>;
 export type RegistrarDisponibilidadeBody = z.infer<typeof RegistrarDisponibilidadeBodySchema>;
 export type DisponibilidadeRegistrada = z.infer<typeof DisponibilidadeRegistradaSchema>;
 export type AuditoriaGestaoQuery = z.infer<typeof AuditoriaGestaoQuerySchema>;

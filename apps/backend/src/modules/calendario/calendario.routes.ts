@@ -1,4 +1,5 @@
 import {
+  AtivarEscalaAssistenciaBodySchema,
   AtualizarObservacaoEspacoBodySchema,
   AtualizarHorarioEspacoBodySchema,
   CalendarioQuerySchema,
@@ -118,6 +119,50 @@ export function createCalendarioRoutes(
         id,
         escalaId,
         input,
+      );
+      res.json({ data });
+    }),
+  );
+  router.patch(
+    '/pacientes/:id/escalas/:escalaId/encerrar',
+    asyncRoute(async (req, res) => {
+      const { id } = PacienteIdParamSchema.parse(req.params);
+      const { escalaId } = EscalaAssistenciaIdParamSchema.parse(req.params);
+      const data = await service.encerrarEscala(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        id,
+        escalaId,
+      );
+      res.json({ data });
+    }),
+  );
+  router.patch(
+    '/pacientes/:id/escalas/:escalaId/ativar',
+    asyncRoute(async (req, res) => {
+      const { id } = PacienteIdParamSchema.parse(req.params);
+      const { escalaId } = EscalaAssistenciaIdParamSchema.parse(req.params);
+      const input = AtivarEscalaAssistenciaBodySchema.parse(req.body);
+      const data = await service.ativarEscala(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        id,
+        escalaId,
+        input,
+      );
+      res.json({ data });
+    }),
+  );
+  router.delete(
+    '/pacientes/:id/escalas/:escalaId',
+    asyncRoute(async (req, res) => {
+      const { id } = PacienteIdParamSchema.parse(req.params);
+      const { escalaId } = EscalaAssistenciaIdParamSchema.parse(req.params);
+      const data = await service.excluirEscala(
+        res.locals.usuario as Usuario,
+        res.locals.accessToken as string,
+        id,
+        escalaId,
       );
       res.json({ data });
     }),

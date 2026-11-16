@@ -36,6 +36,7 @@ import {
   type VinculoRow,
 } from './gestao-escala.mappers';
 import type { GestaoEscalaServiceContract } from './gestao-escala.types';
+import { GestaoEscalaMensalService } from './gestao-escala-mensal.service';
 
 function requireType(usuario: Usuario, tipos: Usuario['tipo'][]) {
   if (!tipos.includes(usuario.tipo)) {
@@ -43,8 +44,10 @@ function requireType(usuario: Usuario, tipos: Usuario['tipo'][]) {
   }
 }
 
-
-export class GestaoEscalaService implements GestaoEscalaServiceContract {
+export class GestaoEscalaService
+  extends GestaoEscalaMensalService
+  implements GestaoEscalaServiceContract
+{
   async convidarGestor(usuario: Usuario, input: ConvidarGestorEscalaBody) {
     requireType(usuario, ['admin']);
     return convidarGestorCommand(usuario, input);
@@ -143,8 +146,8 @@ export class GestaoEscalaService implements GestaoEscalaServiceContract {
     if (plantoesResult.error) throw mapGestaoEscalaError(plantoesResult.error);
     if (espacosResult.error) throw mapGestaoEscalaError(espacosResult.error);
 
-    const profissionais = ((profissionaisResult.data ?? []) as ProfissionalGestaoRow[]).map(
-      (row) => ProfissionalGestaoEscalaSchema.parse(row),
+    const profissionais = ((profissionaisResult.data ?? []) as ProfissionalGestaoRow[]).map((row) =>
+      ProfissionalGestaoEscalaSchema.parse(row),
     );
     const plantoes = ((plantoesResult.data ?? []) as PlantaoSemanaRow[]).map((row) => ({
       id: row.id,
@@ -187,11 +190,7 @@ export class GestaoEscalaService implements GestaoEscalaServiceContract {
     });
   }
 
-  async criarConvite(
-    usuario: Usuario,
-    accessToken: string,
-    input: CriarConviteGestorBody,
-  ) {
+  async criarConvite(usuario: Usuario, accessToken: string, input: CriarConviteGestorBody) {
     requireType(usuario, ['gestor_escala', 'admin']);
     const { data: plantaoId, error } = await supabaseAuth(accessToken).rpc(
       'criar_convite_gestor_espaco',
@@ -205,11 +204,7 @@ export class GestaoEscalaService implements GestaoEscalaServiceContract {
     return ConviteGestorCriadoSchema.parse({ plantaoId, status: 'convite_enviado' });
   }
 
-  async buscarFechamentoMes(
-    usuario: Usuario,
-    accessToken: string,
-    query: FechamentoMesQuery,
-  ) {
+  async buscarFechamentoMes(usuario: Usuario, accessToken: string, query: FechamentoMesQuery) {
     requireType(usuario, ['gestor_escala', 'admin']);
     const { data, error } = await supabaseAuth(accessToken).rpc(
       'listar_espacos_fechamento_gestao',

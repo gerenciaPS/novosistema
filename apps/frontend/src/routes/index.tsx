@@ -34,6 +34,22 @@ const AdminProfessionalVerificationPage = page(
   () => import('@/modules/perfil/AdminProfessionalVerificationPage'),
   'AdminProfessionalVerificationPage',
 );
+const ProfissionaisEmpresaPage = page(
+  () => import('@/modules/admissoes/ProfissionaisEmpresaPage'),
+  'ProfissionaisEmpresaPage',
+);
+const CadastrosEmpresaPage = page(
+  () => import('@/modules/cadastros-empresa/CadastrosEmpresaPage'),
+  'CadastrosEmpresaPage',
+);
+const EntrevistaAdmissaoPage = page(
+  () => import('@/modules/admissoes/EntrevistaAdmissaoPage'),
+  'EntrevistaAdmissaoPage',
+);
+const EntrevistaAdmissaoDetailPage = page(
+  () => import('@/modules/admissoes/EntrevistaAdmissaoDetailPage'),
+  'EntrevistaAdmissaoDetailPage',
+);
 const CompartilhamentoGestorPage = page(
   () => import('@/modules/gestao-escala/CompartilhamentoGestorPage'),
   'CompartilhamentoGestorPage',
@@ -154,7 +170,7 @@ const router = createBrowserRouter([
       {
         path: '/gestao-escalas',
         element: (
-          <RoleRoute allowed={['gestor_escala']}>
+          <RoleRoute allowed={['gestor_escala', 'admin']}>
             <AppShell>
               <GestaoEscalasPage />
             </AppShell>
@@ -187,6 +203,56 @@ const router = createBrowserRouter([
           <RoleRoute allowed={['admin']}>
             <AppShell>
               <AdminProfessionalVerificationPage />
+            </AppShell>
+          </RoleRoute>
+        ),
+      },
+      {
+        path: '/empresa/cadastros',
+        element: (
+          <RoleRoute allowed={['gestor_escala', 'admin']}>
+            <AppShell>
+              <CadastrosEmpresaPage />
+            </AppShell>
+          </RoleRoute>
+        ),
+      },
+      {
+        path: '/empresa/profissionais',
+        element: (
+          <RoleRoute allowed={['gestor_escala', 'admin']}>
+            <AppShell>
+              <ProfissionaisEmpresaPage />
+            </AppShell>
+          </RoleRoute>
+        ),
+      },
+      {
+        path: '/empresa/profissionais/nova-entrevista',
+        element: (
+          <RoleRoute allowed={['gestor_escala', 'admin']}>
+            <AppShell>
+              <EntrevistaAdmissaoPage />
+            </AppShell>
+          </RoleRoute>
+        ),
+      },
+      {
+        path: '/empresa/entrevistas/:entrevistaId',
+        element: (
+          <RoleRoute allowed={['gestor_escala', 'admin']}>
+            <AppShell>
+              <EntrevistaAdmissaoDetailPage />
+            </AppShell>
+          </RoleRoute>
+        ),
+      },
+      {
+        path: '/empresa/entrevistas/:entrevistaId/editar',
+        element: (
+          <RoleRoute allowed={['gestor_escala', 'admin']}>
+            <AppShell>
+              <EntrevistaAdmissaoPage />
             </AppShell>
           </RoleRoute>
         ),

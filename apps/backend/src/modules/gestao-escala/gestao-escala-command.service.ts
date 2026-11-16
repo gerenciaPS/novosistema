@@ -10,16 +10,17 @@ import { env } from '../../config/env';
 import { createSupabaseAuthClient, supabaseAdmin } from '../../config/supabase';
 import { mapGestaoEscalaError } from './gestao-escala.errors';
 
-export async function convidarGestorCommand(
-  usuario: Usuario,
-  input: ConvidarGestorEscalaBody,
-) {
+export async function convidarGestorCommand(usuario: Usuario, input: ConvidarGestorEscalaBody) {
   const temporaryPassword = `${randomBytes(24).toString('base64url')}Aa1!`;
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email: input.email,
     password: temporaryPassword,
     email_confirm: true,
-    user_metadata: { tipo: 'gestor_escala', nome_completo: input.nomeCompleto },
+    user_metadata: {
+      tipo: 'gestor_escala',
+      nome_completo: input.nomeCompleto,
+      cargo_gestao: input.cargo,
+    },
   });
   if (error || !data.user) throw mapGestaoEscalaError(error ?? {});
 
@@ -28,6 +29,7 @@ export async function convidarGestorCommand(
       usuario_id: data.user.id,
       nome_completo: input.nomeCompleto,
       convidado_por: usuario.id,
+      cargo: input.cargo,
     });
     if (profileError) throw profileError;
     const { error: userError } = await supabaseAdmin

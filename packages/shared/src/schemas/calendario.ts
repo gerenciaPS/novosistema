@@ -157,6 +157,10 @@ export const AtualizarHorarioEspacoBodySchema = z
     }
   });
 
+export const AtivarEscalaAssistenciaBodySchema = z.object({
+  dataInicio: DateSchema,
+});
+
 export const PreferenciaValoresCalendarioSchema = z.object({
   exibirValores: z.enum(['sempre', 'sob_demanda']),
 });
@@ -324,6 +328,7 @@ export type PreferenciaValoresCalendario = z.infer<typeof PreferenciaValoresCale
 export type EscalaAssistencia = z.infer<typeof EscalaAssistenciaSchema>;
 export type EspacoEscalaCalendario = z.infer<typeof EspacoEscalaCalendarioSchema>;
 export type PreviaEscalaAssistencia = z.infer<typeof PreviaEscalaAssistenciaSchema>;
+export type AtivarEscalaAssistenciaBody = z.infer<typeof AtivarEscalaAssistenciaBodySchema>;
 export type ResumoCalendario = z.infer<typeof ResumoCalendarioSchema>;
 export type CalendarioAssistencia = z.infer<typeof CalendarioAssistenciaSchema>;
 export type CalendarioQuery = z.output<typeof CalendarioQuerySchema>;

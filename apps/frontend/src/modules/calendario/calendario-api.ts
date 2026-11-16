@@ -1,4 +1,5 @@
 import type {
+  AtivarEscalaAssistenciaBody,
   AtualizarObservacaoEspacoBody,
   AtualizarHorarioEspacoBody,
   CalendarioAssistencia,
@@ -76,6 +77,32 @@ export async function atualizarEscalaAssistencia(
   const { data } = await api.put<{ data: EscalaAssistencia }>(
     `/pacientes/${pacienteId}/escalas/${escalaId}`,
     input,
+  );
+  return data.data;
+}
+
+export async function encerrarEscalaAssistencia(pacienteId: string, escalaId: string) {
+  const { data } = await api.patch<{ data: { id: string } }>(
+    `/pacientes/${pacienteId}/escalas/${escalaId}/encerrar`,
+  );
+  return data.data;
+}
+
+export async function ativarEscalaAssistencia(
+  pacienteId: string,
+  escalaId: string,
+  input: AtivarEscalaAssistenciaBody,
+) {
+  const { data } = await api.patch<{ data: EscalaAssistencia }>(
+    `/pacientes/${pacienteId}/escalas/${escalaId}/ativar`,
+    input,
+  );
+  return data.data;
+}
+
+export async function excluirEscalaAssistencia(pacienteId: string, escalaId: string) {
+  const { data } = await api.delete<{ data: { id: string } }>(
+    `/pacientes/${pacienteId}/escalas/${escalaId}`,
   );
   return data.data;
 }

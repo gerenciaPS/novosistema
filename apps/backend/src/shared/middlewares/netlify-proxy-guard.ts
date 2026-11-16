@@ -78,7 +78,7 @@ export function createNetlifyProxyGuard(verification?: NetlifyProxyVerification)
 }
 
 export const netlifyProxyGuard = createNetlifyProxyGuard(
-  env.NETLIFY_PROXY_SECRET && env.NETLIFY_SITE_ID
+  env.NODE_ENV === 'production' && env.NETLIFY_PROXY_SECRET && env.NETLIFY_SITE_ID
     ? {
         expectedSiteId: env.NETLIFY_SITE_ID,
         expectedSiteUrls: [env.FRONTEND_URL, ...env.FRONTEND_ADDITIONAL_ORIGINS],

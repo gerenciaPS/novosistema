@@ -8,6 +8,9 @@ import {
   ClipboardList,
   Eye,
   EyeOff,
+  Play,
+  Power,
+  Trash2,
   UserRound,
   X,
 } from 'lucide-react';
@@ -19,9 +22,12 @@ import { getApiErrorMessage } from '@/lib/auth-api';
 import { listarPacientes } from '@/modules/pacientes/paciente-api';
 import { useAuthStore } from '@/stores/auth-store';
 import {
+  ativarEscalaAssistencia,
   atualizarPreferenciaValoresCalendario,
   buscarCalendario,
   buscarPreferenciaValoresCalendario,
+  encerrarEscalaAssistencia,
+  excluirEscalaAssistencia,
 } from './calendario-api';
 import {
   dataLocal,
@@ -93,6 +99,25 @@ export function CalendarioPage() {
       }),
     enabled: Boolean(pacienteId),
   });
+  const escalaMutation = useMutation({
+    mutationFn: async (acao: { tipo: 'ativar' | 'encerrar' | 'excluir'; escalaId: string }) => {
+      if (!pacienteId) throw new Error('Pessoa assistida não selecionada.');
+      if (acao.tipo === 'ativar') {
+        return ativarEscalaAssistencia(pacienteId, acao.escalaId, {
+          dataInicio: dataParam(dataReferencia),
+        });
+      }
+      if (acao.tipo === 'encerrar') {
+        return encerrarEscalaAssistencia(pacienteId, acao.escalaId);
+      }
+      return excluirEscalaAssistencia(pacienteId, acao.escalaId);
+    },
+    onSuccess: async () => {
+      setEspacosSelecionados(new Set());
+      await queryClient.invalidateQueries({ queryKey: ['calendario', pacienteId] });
+      await queryClient.invalidateQueries({ queryKey: ['escala-assistencia', pacienteId] });
+    },
+  });
 
   useEffect(() => {
     if (pacientesQuery.isLoading || pacientes.length === 0 || pacienteSelecionado) return;
@@ -115,12 +140,48 @@ export function CalendarioPage() {
     navigate(`/pacientes/${paciente}/calendario?visao=${novaVisao}&data=${dataParam(novaData)}`);
   }
 
-  const error = calendarioQuery.error
-    ? getApiErrorMessage(calendarioQuery.error, 'Não foi possível carregar o calendário.')
-    : pacientesQuery.error
-      ? getApiErrorMessage(pacientesQuery.error, 'Não foi possível carregar os assistidos.')
-      : undefined;
+  function ativarEscala(escalaId: string) {
+    const inicio = dataParam(dataReferencia);
+    if (
+      window.confirm(
+        `Esta escala será ativada a partir de ${inicio}. Ela será a única vigente no período e seus plantões serão gerados no calendário. Deseja continuar?`,
+      )
+    ) {
+      escalaMutation.mutate({ tipo: 'ativar', escalaId });
+    }
+  }
+
+  function encerrarEscala(escalaId: string) {
+    if (
+      window.confirm(
+        'Encerrar esta escala removerá os espaços futuros sem contratação e manterá o histórico. Deseja continuar?',
+      )
+    ) {
+      escalaMutation.mutate({ tipo: 'encerrar', escalaId });
+    }
+  }
+
+  function excluirEscala(escalaId: string) {
+    if (
+      window.confirm(
+        'Excluir esta escala é definitivo. A configuração e seus espaços serão apagados; plantões contratuais existentes serão preservados separadamente. Deseja excluir?',
+      )
+    ) {
+      escalaMutation.mutate({ tipo: 'excluir', escalaId });
+    }
+  }
+
+  const error = escalaMutation.error
+    ? getApiErrorMessage(escalaMutation.error, 'Não foi possível alterar a escala.')
+    : calendarioQuery.error
+      ? getApiErrorMessage(calendarioQuery.error, 'Não foi possível carregar o calendário.')
+      : pacientesQuery.error
+        ? getApiErrorMessage(pacientesQuery.error, 'Não foi possível carregar os assistidos.')
+        : undefined;
   const calendario = calendarioQuery.data;
+  const escalasAtivas = calendario?.escalas.filter((escala) => escala.status === 'ativa') ?? [];
+  const escalasEncerradas =
+    calendario?.escalas.filter((escala) => escala.status === 'encerrada') ?? [];
   const mostrarValor = preferenciaQuery.data?.exibirValores === 'sempre';
   const selecionados =
     calendario?.espacos.filter((espaco) => espacosSelecionados.has(espaco.id)) ?? [];
@@ -326,9 +387,9 @@ export function CalendarioPage() {
               <div>
                 <p className="text-sm font-medium uppercase text-primary">Escala planejada</p>
                 <h3 className="mt-1 font-semibold">
-                  {calendario.escalas.length > 0
-                    ? `${calendario.escalas.length} configuração(ões) de cobertura`
-                    : 'Nenhuma escala configurada'}
+                  {escalasAtivas.length > 0
+                    ? `${escalasAtivas.length} escala(s) ativa(s)`
+                    : 'Nenhuma escala ativa'}
                 </h3>
               </div>
               {pacienteId && (
@@ -341,30 +402,82 @@ export function CalendarioPage() {
                 </Button>
               )}
             </div>
-            {calendario.escalas.length > 0 ? (
+            {escalasAtivas.length > 0 ? (
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {calendario.escalas.map((escala) => (
+                {escalasAtivas.map((escala) => (
                   <article
                     className="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg px-3 py-2 text-xs"
                     key={escala.id}
                   >
-                    <span>
-                      {escala.nome} · {escala.status === 'ativa' ? 'Ativa' : 'Encerrada'}
-                    </span>
-                    <Link
-                      className="shrink-0 font-semibold text-primary hover:underline"
-                      to={`/pacientes/${pacienteId}/escalas/${escala.id}/editar?retornoData=${dataParam(dataReferencia)}`}
-                    >
-                      Editar escala
-                    </Link>
+                    <span>{escala.nome} · Ativa</span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Link
+                        className="font-semibold text-primary hover:underline"
+                        to={`/pacientes/${pacienteId}/escalas/${escala.id}/editar?retornoData=${dataParam(dataReferencia)}`}
+                      >
+                        Editar escala
+                      </Link>
+                      <Button
+                        aria-label={`Encerrar ${escala.nome}`}
+                        disabled={escalaMutation.isPending}
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                        onClick={() => encerrarEscala(escala.id)}
+                      >
+                        <Power aria-hidden="true" className="size-3.5" />
+                        Encerrar
+                      </Button>
+                    </div>
                   </article>
                 ))}
               </div>
             ) : (
               <p className="text-sm text-text-muted">
-                Os plantões avulsos continuam visíveis, mas configure uma escala para que os espaços
-                vagos existam antes da escolha de quem irá preenchê-los.
+                Configure uma nova escala para gerar os espaços futuros de cobertura. O histórico
+                anterior permanece preservado abaixo.
               </p>
+            )}
+            {escalasEncerradas.length > 0 && (
+              <details className="rounded-lg border border-border bg-bg px-3 py-2 text-sm">
+                <summary className="cursor-pointer font-semibold text-text-muted">
+                  Histórico de escalas ({escalasEncerradas.length} encerrada(s))
+                </summary>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {escalasEncerradas.map((escala) => (
+                    <article
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg-elevated px-3 py-2 text-xs"
+                      key={escala.id}
+                    >
+                      <span>{escala.nome} · Encerrada</span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          aria-label={`Ativar ${escala.nome}`}
+                          disabled={escalaMutation.isPending}
+                          size="sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={() => ativarEscala(escala.id)}
+                        >
+                          <Play aria-hidden="true" className="size-3.5" />
+                          Ativar
+                        </Button>
+                        <Button
+                          aria-label={`Excluir ${escala.nome}`}
+                          disabled={escalaMutation.isPending}
+                          size="sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={() => excluirEscala(escala.id)}
+                        >
+                          <Trash2 aria-hidden="true" className="size-3.5" />
+                          Excluir
+                        </Button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </details>
             )}
           </section>
 
