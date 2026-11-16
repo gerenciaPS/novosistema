@@ -13,6 +13,13 @@ type PlantaoProfessionalType = '' | 'cuidador' | 'tecnico' | 'enfermeiro';
 const inputClass =
   'min-h-11 w-full rounded-md border border-border bg-bg px-3 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-100';
 
+function dateTimeLocalSaoPauloToIso(value: string) {
+  const localDateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+    ? `${value}:00-03:00`
+    : value;
+  return new Date(localDateTime).toISOString();
+}
+
 function ProfessionalAvatar({ profissional }: { profissional: ProfissionalPublico }) {
   return (
     <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-50 text-primary">
@@ -89,7 +96,9 @@ export function ProfessionalPicker({
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [tipo, setTipo] = useState<PlantaoProfessionalType>('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const scheduleReady = Boolean(inicio && fim && new Date(fim) > new Date(inicio));
+  const scheduleReady = Boolean(
+    inicio && fim && dateTimeLocalSaoPauloToIso(fim) > dateTimeLocalSaoPauloToIso(inicio),
+  );
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
@@ -106,8 +115,8 @@ export function ProfessionalPicker({
       apenasFavoritos: favoritesOnly,
       apenasPlantoes: true,
       apenasDisponiveis: false,
-      disponibilidadeEm: scheduleReady ? new Date(inicio).toISOString() : undefined,
-      disponibilidadeAte: scheduleReady ? new Date(fim).toISOString() : undefined,
+      disponibilidadeEm: scheduleReady ? dateTimeLocalSaoPauloToIso(inicio) : undefined,
+      disponibilidadeAte: scheduleReady ? dateTimeLocalSaoPauloToIso(fim) : undefined,
       ordenarPor: 'score',
       pagina: 1,
       tamanhoPagina: 50,

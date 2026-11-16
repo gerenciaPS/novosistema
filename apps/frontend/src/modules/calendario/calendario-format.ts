@@ -69,9 +69,11 @@ export const categoriaLabel: Record<CategoriaProfissional, string> = {
 };
 
 export function formatarHora(value: string) {
-  return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(
-    new Date(value),
-  );
+  return new Intl.DateTimeFormat('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date(value));
 }
 
 export function formatarMoeda(value: number) {
